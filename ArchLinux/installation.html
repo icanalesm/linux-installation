@@ -195,6 +195,11 @@ setting <code>KEYMAP</code> in <code>/etc/vconsole.conf</code></p>
 127.0.1.1    <i>&lt;hostname&gt;</i></pre>
 <p>If the system has a permanent IP address, it should be used instead of <code>127.0.1.1</code>.</p>
 
+<p>Enable NetworkManager to start at boot</p>
+<pre>$ systemctl unmask NetworkManager.service
+$ systemctl enable NetworkManager.service
+$ systemctl enable NetworkManager-dispatcher.service</pre>
+
 <h3>Configure <code>mkinitcpio</code></h3>
 
 <p>Update <code>/etc/mkinitcpio.conf</code> so that it contains the following hooks</p>
