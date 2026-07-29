@@ -25,7 +25,9 @@ the package for malicious or dangerous commands.</p>
 
 <h3>sudo</h3>
 
-<p>As the <code>root</code> user, open <code>/etc/sudoers</code> using <code>visudo</code></p>
+<p>As the <code>root</code> user</p>
+<pre>$ pacman -S sudo</pre>
+<p>then open <code>/etc/sudoers</code> using <code>visudo</code></p>
 <pre>$ EDITOR=vim visudo</pre>
 <p>and uncomment the line <code>%wheel ALL=(ALL:ALL) ALL</code> to allow members of the <code>wheel</code> group to run
 commands as other users.</p>
@@ -39,6 +41,10 @@ $ passwd <i>user</i></pre>
 <pre>$ usermod -aG wheel <i>user</i></pre>
 
 <p>It will be assumed that the rest of this guide is done using an unprivileged user.</p>
+
+<h2>General packages</h2>
+
+<pre>$ sudo pacman -S base-devel man-db man-pages openssh tmux rsync wget git unzip p7zip bc htop tree</pre>
 
 <h2>Microcode</h2>
 

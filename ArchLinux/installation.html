@@ -142,7 +142,7 @@ a package). This file will be copied to the new system.</p>
 
 <h3>Install initial packages</h3>
 
-<pre>$ pacstrap /mnt base linux linux-firmware base-devel e2fsprogs dosfstools man-db man-pages vim tmux rsync wget git openssh unzip p7zip bc htop tree networkmanager</pre>
+<pre>$ pacstrap /mnt base linux linux-firmware e2fsprogs dosfstools networkmanager vim</pre>
 
 <h3>Generate <code>/etc/fstab</code> file</h3>
 
@@ -224,7 +224,8 @@ specified in <code>/etc/vconsole.conf</code>).</p>
 
 <p>Get the <a href="https://www.rodsbooks.com/refind/getting.html">latest version of rEFInd</a>, uncompress the
 file and copy the rEFInd files into the ESP</p>
-<pre>$ wget https://downloads.sourceforge.net/project/refind/<i>&lt;version&gt;</i>/refind-bin-<i>&lt;version&gt;</i>.zip
+<pre>$ pacman -S wget unzip
+$ wget https://downloads.sourceforge.net/project/refind/<i>&lt;version&gt;</i>/refind-bin-<i>&lt;version&gt;</i>.zip
 $ unzip refind-bin-<i>&lt;version&gt;</i>.zip
 $ cp -r refind-bin-<i>&lt;version&gt;</i>/refind /esp/EFI/</pre>
 <p>Remove files not relevant to the x64 architecture</p>
