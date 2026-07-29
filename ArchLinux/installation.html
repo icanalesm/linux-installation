@@ -148,6 +148,8 @@ a package). This file will be copied to the new system.</p>
 
 <pre>$ genfstab -U /mnt &gt;&gt; /mnt/etc/fstab</pre>
 
+<p>In <code>/mnt/etc/fstab</code>, change <code>relatime</code> to <code>noatime</code>.</p>
+
 <h3>Change root into the new system</h3>
 
 <pre>$ arch-chroot /mnt</pre>
