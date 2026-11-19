@@ -252,8 +252,8 @@ set in the boot stanza. Particularly, we need to set those required to boot from
 <pre class="content">...
 menuentry "Arch Linux" {
     volume    "<i>&lt;PARTUUID_ESP&gt;</i>"
-    loader    /vmlinuz-linux
-    initrd    /initramfs-linux.img
+    loader    /EFI/archlinux/vmlinuz-linux
+    initrd    /EFI/archlinux/initramfs-linux.img
     options   "cryptdevice=UUID=<i>&lt;UUID_root&gt;</i>:cryptroot root=/dev/mapper/cryptroot"
 }</pre>
 <p>where <code><i>&lt;PARTUUID_ESP&gt;</i></code> is the PARTUUID of <code>/dev/<i>&lt;devpart_ESP&gt;</i></code> and

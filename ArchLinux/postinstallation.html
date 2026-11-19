@@ -60,7 +60,7 @@ first initrd. The section below shows how to configure rEFInd. (See the
 <h2>Kernel parameters</h2>
 
 <ul>
-<li><p>Microcode: <code>initrd=\amd-ucode.img</code> or <code>initrd=\intel-ucode.img</code>.</p></li>
+<li><p>Microcode: <code>initrd=\EFI\archlinux\amd-ucode.img</code> or <code>initrd=\EFI\archlinux\intel-ucode.img</code>.</p></li>
 <li><p>Specify that the root device is mounted as read-write instead of read-only (see
     <a href="https://bbs.archlinux.org/viewtopic.php?pid=1303683#p1303683">this</a>): <code>rw</code>.</p></li>
 <li><p>Silent boot: <code>quiet loglevel=3 udev.log_priority=3</code>.</p></li>
@@ -73,9 +73,9 @@ first initrd. The section below shows how to configure rEFInd. (See the
 <pre class="content">...
 menuentry "Arch Linux" {
     volume    "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-    loader    /vmlinuz-linux
-    initrd    /initramfs-linux.img
-    options   "cryptdevice=UUID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:cryptroot root=/dev/mapper/cryptroot rw quiet loglevel=3 udev.log_priority=3 initrd=\intel-ucode.img"
+    loader    /EFI/archlinux/vmlinuz-linux
+    initrd    /EFI/archlinux/initramfs-linux.img
+    options   "cryptdevice=UUID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:cryptroot root=/dev/mapper/cryptroot rw quiet loglevel=3 udev.log_priority=3 initrd=\EFI\archlinux\intel-ucode.img"
 }</pre>
 
 <h2>Linux console</h2>
