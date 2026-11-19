@@ -198,8 +198,7 @@ setting <code>KEYMAP</code> in <code>/etc/vconsole.conf</code></p>
 <p>If the system has a permanent IP address, it should be used instead of <code>127.0.1.1</code>.</p>
 
 <p>Enable NetworkManager to start at boot</p>
-<pre>$ systemctl unmask NetworkManager.service
-$ systemctl enable NetworkManager.service
+<pre>$ systemctl enable NetworkManager.service
 $ systemctl enable NetworkManager-dispatcher.service</pre>
 
 <h3>Configure <code>mkinitcpio</code></h3>
@@ -286,8 +285,8 @@ $ chmod 600 /etc/keyfile-home</pre>
 
 <h3>Reboot</h3>
 
-<p>Exit the chroot environment by executing <code>exit</code> or pressing <kbd>Ctrl</kbd>+<kbd>D</kbd>. Optionally,
-unmount all partitions</p>
+<p>Exit the chroot environment by executing <code>exit</code> or pressing <kbd>Ctrl</kbd>+<kbd>D</kbd>. Then, unmount
+all partitions</p>
 <pre>$ umount -R /mnt</pre>
 
 <p>Restart the machine by executing <code>reboot</code>.</p>

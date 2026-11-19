@@ -48,7 +48,7 @@ the initramfs with <code>mkinitcpio -p linux</code>.</p>
 the X server will automatically use NVIDIA's PRIME render offload (since the X server version in the repositories is
 newer than 1.20.7). To check this, execute</p>
 <pre>$ xrandr --listproviders</pre>
-<p>and check that the output has a provider provider named "NVIDIA-G0", for example:</p>
+<p>and check that the output has a provider named "NVIDIA-G0", for example:</p>
 <pre>Providers: number : 2
 Provider 0: id: 0x46 cap: 0xf, Source Output, Sink Output, Source Offload, Sink Offload crtcs: 3 outputs: 5 associated providers: 1 name:modesetting
 Provider 1: id: 0x270 cap: 0x2, Sink Output crtcs: 4 outputs: 3 associated providers: 1 name:NVIDIA-G0</pre>

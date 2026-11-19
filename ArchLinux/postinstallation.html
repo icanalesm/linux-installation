@@ -44,7 +44,7 @@ $ passwd <i>user</i></pre>
 
 <h2>General packages</h2>
 
-<pre>$ sudo pacman -S base-devel man-db man-pages openssh tmux rsync wget git unzip p7zip bc htop tree</pre>
+<pre>$ sudo pacman -S base-devel man-db man-pages openssh tmux rsync git p7zip bc htop tree</pre>
 
 <h2>Microcode</h2>
 
@@ -125,7 +125,6 @@ selection_small theme/icons/selection_black-small.png</pre>
 <h3>firewalld</h3>
 
 <pre>$ sudo pacman -S firewalld
-$ sudo systemctl unmask firewalld.service
 $ sudo systemctl enable --now firewalld.service</pre>
 
 <h2>NTP</h2>
@@ -146,8 +145,8 @@ then enable <code>chronyd.service</code></p>
 $ sudo systemctl enable chronyd.service</pre>
 
 <p>Install the dispatcher script</p>
-<pre>$ cp /usr/share/doc/chrony/examples/chrony.nm-dispatcher.onoffline /etc/NetworkManager/dispatcher.d/20-chrony-onoffline.sh
-$ chmod 700 /etc/NetworkManager/dispatcher.d/20-chrony-onoffline.sh</pre>
+<pre>$ sudo cp /usr/share/doc/chrony/examples/chrony.nm-dispatcher.onoffline /etc/NetworkManager/dispatcher.d/20-chrony-onoffline.sh
+$ sudo chmod 700 /etc/NetworkManager/dispatcher.d/20-chrony-onoffline.sh</pre>
 
 <h2>Power management</h2>
 
@@ -231,8 +230,8 @@ $ cd dwm
 $ make
 $ sudo make install</pre>
 
-<p>To execute <code>dwm</code> with <code>startx</code>, add <code>exec dwm</code> at the end of
-<code>~/.xinitrc</code>.</p>
+<p>To execute <code>dwm</code> with <code>startx</code>, create <code>~/.xinitrc</code> and add <code>exec dwm</code>
+at the end of the file.</p>
 
 <h2>Terminal emulator</h2>
 
