@@ -24,6 +24,20 @@ pre {
 	overflow: auto;
 	padding: 1em;
 }
+/* Scroll the code, not the whole block, so a file label above it spans the full width */
+pre > code {
+	display: block;
+	overflow-x: auto;
+}
+/* Code block showing the content of a file: {: data-file="<path>"} in Markdown */
+pre[data-file]::before {
+	content: attr(data-file);
+	display: block;
+	margin: -1em -1em 1em;
+	padding: 0.5em 1em;
+	border-bottom: 1px dashed #bbccdd;
+}
+/* Old guides (old/): file name and file content as two joined <pre> */
 pre.header {
 	margin-bottom: 0;
 	border-bottom: none;
@@ -31,6 +45,10 @@ pre.header {
 pre.content {
 	margin-top: 0;
 	border-top-style: dashed;
+}
+table {
+	width: 90%;
+	margin: auto;
 }
 table, th, td {
 	border: 1px solid #444;

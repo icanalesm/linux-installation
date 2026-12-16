@@ -1,0 +1,22 @@
+# GitHub Pages builds the site with Jekyll. Every Markdown page is converted to HTML
+# (foo.md is served as foo.html) and wrapped in _layouts/default.html. HTML files without
+# front matter are published as they are.
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+
+# Keep code blocks as plain <pre><code>, so that css/style.css styles them and attributes
+# such as {: data-file="..."} are set on the <pre> element.
+kramdown:
+  syntax_highlighter_opts:
+    disable: true
+  # Keep ' and " as typed instead of converting them to typographic quotes
+  smart_quotes: apos,apos,quot,quot
+
+exclude:
+  - README.md
+  - LICENSE
+  - icons
