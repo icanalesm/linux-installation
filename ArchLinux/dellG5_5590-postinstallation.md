@@ -1,25 +1,25 @@
 ---
-title: Arch Linux - Post-installation - Dell G5 5590
+title: Arch Linux - Post-Installation - Dell G5 5590
 ---
 
-# Arch Linux - Post-installation<br>Dell G5 5590
+# Arch Linux - Post-Installation<br>Dell G5 5590
 
 Personal [Arch Linux](https://www.archlinux.org) post-installation guide for a Dell G5 5590. This
 guide is a complement of [my Arch Linux post-installation guide](postinstallation.md) and is part of
-[my Linux installation guide](../index.md).
+[my Linux installation guides](../index.md).
 
 It will be assumed that this guide is done using an unprivileged user.
 
-## Graphics card - Nvidia RTX 2060
+## Graphics Card - Nvidia RTX 2060
 
 ```
-$ sudo pacman -S nvidia-open nvidia-settings
+sudo pacman -S nvidia-open nvidia-settings
 ```
 
 Remove `kms` from the `HOOKS` array in `/etc/mkinitcpio.conf` and regenerate the initramfs with
 `mkinitcpio -p linux`.
 
-### Power management
+### Power Management
 
 Set the kernel parameter `mem_sleep_default` to `deep` (see
 [this](https://download.nvidia.com/XFree86/Linux-x86_64/510.54/README/powermanagement.html#KnownIssuesAndWf438e))
@@ -47,10 +47,10 @@ the X server will automatically use NVIDIA's PRIME render offload (since the X s
 repositories is newer than 1.20.7). To check this, execute
 
 ```
-$ xrandr --listproviders
+xrandr --listproviders
 ```
 
-and check that the output has a provider named "NVIDIA-G0", for example:
+and check that the output has a provider named "NVIDIA-G0", for example
 
 ```
 Providers: number : 2
@@ -60,7 +60,7 @@ Provider 1: id: 0x270 cap: 0x2, Sink Output crtcs: 4 outputs: 3 associated provi
 
 If automatic configuration does not work,
 [explicitly configure](https://download.nvidia.com/XFree86/Linux-x86_64/560.35.03/README/primerenderoffload.html#renderoffloadtroubleshooting)
-the iGPU and dGPU devices:
+the iGPU and dGPU devices
 
 {: data-file="/etc/X11/xorg.conf.d/20-nvidia-offload.conf"}
 ```
@@ -88,7 +88,7 @@ EndSection
 #### Offloading Graphics Display - PRIME
 
 Configure the X Server according to the
-[official documentation](https://download.nvidia.com/XFree86/Linux-x86_64/560.35.03/README/randr14.html#outputsource):
+[official documentation](https://download.nvidia.com/XFree86/Linux-x86_64/560.35.03/README/randr14.html#outputsource)
 
 {: data-file="/etc/X11/xorg.conf.d/20-nvidia-offload.conf"}
 ```
@@ -128,7 +128,7 @@ where `<busID_nvidia>` is the PCI Bus ID of the Nvidia graphics card. To get the
 lspci | grep VGA
 ```
 
-Add the following lines to `~/.xinitrc`:
+Add the following lines to `~/.xinitrc`
 
 {: data-file="~/.xinitrc"}
 ```

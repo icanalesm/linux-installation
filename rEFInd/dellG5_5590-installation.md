@@ -1,11 +1,11 @@
 ---
-title: "Arch Linux - Dell G5 5590: EFI boot using rEFInd"
+title: "Arch Linux - Dell G5 5590: EFI Boot Using rEFInd"
 ---
 
-# Arch Linux - Dell G5 5590<br>EFI boot using rEFInd
+# Arch Linux - Dell G5 5590<br>EFI Boot Using rEFInd
 
 1. [Introduction](#introduction)
-2. [Make Arch Linux bootable using rEFInd](#make-arch-linux-bootable-using-refind)
+2. [Make Arch Linux Bootable Using rEFInd](#make-arch-linux-bootable-using-refind)
 
 ## Introduction
 
@@ -22,7 +22,7 @@ It will be assumed that
 - the EFI partition used to install Arch Linux is the same EFI partition used by Windows, and
 - a [USB installer](https://wiki.archlinux.org/index.php/USB_flash_installation_media) is used.
 
-### Partition scheme
+### Partition Scheme
 
 The following partition scheme will be used:
 
@@ -48,29 +48,29 @@ loader**, considering the following:
 
 Then continue with this guide.
 
-## Make Arch Linux bootable using rEFInd
+## Make Arch Linux Bootable Using rEFInd
 
 Switch to an unprivileged user `<user>`
 
 ```
-$ su <user>
-$ cd ~
+su <user>
+cd ~
 ```
 
-### Manual installation of rEFInd
+### Manual Installation of rEFInd
 
 Get the latest version of rEFInd, decompress the file and change directory to `refind-<version>`.
 Then execute
 
 ```
-$ sudo cp -r refind /boot/efi/EFI/
-$ cd /boot/efi/EFI/refind
-$ sudo rm refind_ia32.efi refind_aa64.efi
-$ sudo rm -r drivers_ia32 drivers_aa64 tools_ia32 tools_aa64
-$ mv refind.conf-sample refind.conf
+sudo cp -r refind /boot/efi/EFI/
+cd /boot/efi/EFI/refind
+sudo rm refind_ia32.efi refind_aa64.efi
+sudo rm -r drivers_ia32 drivers_aa64 tools_ia32 tools_aa64
+mv refind.conf-sample refind.conf
 ```
 
-### Make rEFInd the default boot option
+### Make rEFInd the Default Boot Option
 
 Restart the computer and access the BIOS setup. Under "Settings - General - Boot Sequence" do the
 following:

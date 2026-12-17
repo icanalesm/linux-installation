@@ -5,59 +5,77 @@ title: Arch Linux - Installation
 # Arch Linux - Installation
 
 Personal [Arch Linux](https://www.archlinux.org) installation guide; this is part of
-[my Linux installation guide](../index.md). The instructions here are based on ArchWiki's
+[my Linux installation guides](../index.md).
+
+1. [Overview](#overview)
+2. [Pre-Installation](#pre-installation)
+3. [Installation](#installation)
+4. [Configure the System](#configure-the-system)
+5. [Reboot](#reboot)
+6. [Post-Installation](#post-installation)
+
+## Overview
+
+The system has the following characteristics:
+
+- [UEFI](https://en.wikipedia.org/wiki/Unified_Extensible_Firmware_Interface) mode
+- Full disk encryption: [LUKS](https://en.wikipedia.org/wiki/Linux_Unified_Key_Setup) on the
+  partitions
+- Boot loader: [rEFInd](https://www.rodsbooks.com/refind)
+- Network manager: [NetworkManager](https://networkmanager.dev)
+- Firewall: [firewalld](https://firewalld.org)
+- Time synchronization: [chrony](https://chrony-project.org)
+- Display server: [Xorg](https://www.x.org)
+- Sound server: [PipeWire](https://pipewire.org)
+- Power management: [TLP](https://linrunner.de/tlp)
+
+The instructions are based on the
 [installation](https://wiki.archlinux.org/title/Installation_guide) and
-[dm-crypt](https://wiki.archlinux.org/title/Dm-crypt) wikis.
+[dm-crypt](https://wiki.archlinux.org/title/Dm-crypt) pages of the
+[ArchWiki](https://wiki.archlinux.org/).
 
-1. [Pre-installation](#pre-installation)
-2. [Installation](#installation)
-3. [Post-installation](#post-installation)
-
-## Pre-installation
+## Pre-Installation
 
 Boot from the installation media.
 
-### Set keyboard layout
+### Set Console Keymap
 
 ```
-$ loadkeys <map>
+loadkeys <map>
 ```
 
-where `<map>` is one of the available layouts from
-
-```
-$ ls /usr/share/kbd/keymaps/**/*.map.gz
-```
-
-omitting path and file extension.
+where `<map>` is one of the available layouts listed by `localectl list-keymaps`.
 
 ### Connect to the Internet
 
 Verify that there is a working Internet connection
 
 ```
-$ ping archlinux.org
+ping archlinux.org
 ```
 
 If no connection is available, follow ArchWiki's
 [connect to the internet](https://wiki.archlinux.org/title/Installation_guide#Connect_to_the_internet)
 (or [Network configuration](https://wiki.archlinux.org/title/Network_configuration)).
 
-### Update the system clock
+### Update the System Clock
 
 ```
-$ timedatectl set-ntp true
+timedatectl set-ntp true
 ```
 
-### Partition the disks
+### Partition the Disks
 
 The following partition scheme will be used:
 
-| Partition | Type | Mount point |
-|---|---|---|
-| [EFI system partition](https://en.wikipedia.org/wiki/EFI_system_partition) (ESP) | EFI system | `/boot` and `/esp` |
-| Root | Linux filesystem | `/` |
-| Home | Linux filesystem | `/home` |
+| Partition | Size | Type | Mount point |
+|---|---|---|---|
+| [EFI system partition](https://en.wikipedia.org/wiki/EFI_system_partition) (ESP) | 1 GiB | EFI system | `/esp` (and a bind mount in `/boot`) |
+| Root | 60 GiB | Linux LUKS | `/` |
+| Home | Rest of the disk | Linux LUKS | `/home` |
+
+The ESP also holds the kernel and the initramfs images (through the bind mount in `/boot`), so it
+needs more space than the minimum for a boot loader alone.
 
 In the rest of this guide, the device identifier and partition number (e.g., `sda1` or `nvme0n1p1`)
 of the partitions above are identified as follows:
@@ -69,17 +87,17 @@ of the partitions above are identified as follows:
 To manage partitions on a disk, execute
 
 ```
-$ fdisk /dev/<dev>
+fdisk /dev/<dev>
 ```
 
 where `<dev>` is the device identifier of the disk (e.g., `sda` or `nvme0n1`).
 
-#### Create a new partition table
+#### Create a New Partition Table
 
 If needed, create a new GUID Partition Table (GPT). Creating a GPT on a disk with data on it will
-erase all the data on the disk. To create a new GPT, on `fdisk`'s prompt type `g` to create it.
+erase all the data on the disk. To create a new GPT, on `fdisk`'s prompt type `g`.
 
-#### Manage partitions
+#### Manage Partitions
 
 - To create a new partition, on `fdisk`'s prompt:
   - Type `n`;
@@ -94,133 +112,141 @@ erase all the data on the disk. To create a new GPT, on `fdisk`'s prompt type `g
 
 To write the changes to disk, on `fdisk`'s prompt type `w`.
 
-### Device encryption
+### Encrypt the Partitions
 
-Setup the root and home partitions as encrypted LUKS partitions
-
-```
-$ cryptsetup -v --type luks -c aes-xts-plain64 -s 512 -h sha512 -y luksFormat /dev/<devpart_root>
-$ cryptsetup -v --type luks -c aes-xts-plain64 -s 512 -h sha512 -y luksFormat /dev/<devpart_home>
-```
-
-### Format the partitions
-
-Unlock the encrypted partitions
+Set up the root and home partitions as encrypted LUKS2 partitions
 
 ```
-$ cryptsetup open /dev/<devpart_root> cryptroot
-$ cryptsetup open /dev/<devpart_home> home
+cryptsetup luksFormat --verbose --verify-passphrase --type luks2 \
+    --cipher aes-xts-plain64 --key-size 512 --pbkdf argon2id --iter-time 3000 \
+    --sector-size 4096 --label cryptroot /dev/<devpart_root>
+cryptsetup luksFormat --verbose --verify-passphrase --type luks2 \
+    --cipher aes-xts-plain64 --key-size 512 --pbkdf argon2id --iter-time 3000 \
+    --sector-size 4096 --label crypthome /dev/<devpart_home>
 ```
+
+### Unlock the Encrypted Partitions
+
+```
+cryptsetup open --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
+    --persistent /dev/<devpart_root> cryptroot
+cryptsetup open --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
+    --persistent /dev/<devpart_home> crypthome
+```
+
+- The `--persistent` option stores the other options in the LUKS2 header, so they are applied
+  every time the partitions are unlocked, including at boot. To check them, run
+  `cryptsetup luksDump /dev/<devpart_root>` and look for the `Flags` line.
 
 Unlocking the partitions will map them to a new device name under `/dev/mapper` using the device
 mapper. For example, the commands above will map `/dev/<devpart_root>` to `/dev/mapper/cryptroot`
-and `/dev/<devpart_home>` to `/dev/mapper/home`.
+and `/dev/<devpart_home>` to `/dev/mapper/crypthome`.
 
-Format the partitions
+### Format the Partitions
 
 ```
-$ mkfs.fat -F32 /dev/<devpart_ESP>
-$ mkfs.ext4 /dev/mapper/cryptroot
-$ mkfs.ext4 /dev/mapper/home
+mkfs.fat -F32 /dev/<devpart_ESP>
+mkfs.ext4 /dev/mapper/cryptroot
+mkfs.ext4 /dev/mapper/crypthome
 ```
 
-### Mount the file systems
+### Mount the File Systems
 
 Mount the root partition under `/mnt`, the ESP under `/mnt/esp` as well as a bind mount under
-`/mnt/boot` and the home partition under `/mnt/home`:
+`/mnt/boot` and the home partition under `/mnt/home`
 
 ```
-$ mount /dev/mapper/cryptroot /mnt
-$ mkdir /mnt/esp
-$ mount /dev/<devpart_ESP> /mnt/esp
-$ mkdir -p /mnt/esp/EFI/archlinux
-$ mkdir /mnt/boot
-$ mount --bind /mnt/esp/EFI/archlinux /mnt/boot
-$ mkdir /mnt/home
-$ mount /dev/mapper/home /mnt/home
+mount /dev/mapper/cryptroot /mnt
+mount --mkdir /dev/<devpart_ESP> /mnt/esp
+mkdir -p /mnt/esp/EFI/archlinux
+mount --mkdir --bind /mnt/esp/EFI/archlinux /mnt/boot
+mount --mkdir /dev/mapper/crypthome /mnt/home
 ```
 
 ## Installation
 
-### Select the mirrors
+### Select the Mirrors
 
 Packages to install are downloaded from mirror servers defined in `/etc/pacman.d/mirrorlist`. Edit
 the file to assign the desired priority (the higher a mirror is placed in the file, the higher its
 priority when downloading a package). This file will be copied to the new system.
 
-### Install initial packages
+### Install Initial Packages
 
 ```
-$ pacstrap /mnt base linux linux-firmware e2fsprogs dosfstools networkmanager vim
+pacstrap /mnt base linux linux-firmware <microcode> e2fsprogs dosfstools networkmanager vim
 ```
 
-### Generate `/etc/fstab` file
+where `<microcode>` is `amd-ucode` for AMD processors or `intel-ucode` for Intel processors.
+
+## Configure the System
+
+### Generate `/etc/fstab`
 
 ```
-$ genfstab -U /mnt >> /mnt/etc/fstab
+genfstab -U /mnt >> /mnt/etc/fstab
 ```
 
-In `/mnt/etc/fstab`, change `relatime` to `noatime`.
+In `/mnt/etc/fstab`:
 
-### Change root into the new system
+- Check that it contains the ESP and a bind mount for `/boot`.
+- Change `relatime` to `noatime`.
 
-```
-$ arch-chroot /mnt
-```
-
-### Time zone
+### Change Root into the New System
 
 ```
-$ ln -sf /usr/share/zoneinfo/<Region>/<City> /etc/localtime
+arch-chroot /mnt
 ```
 
-where `<Region>` is one of the available options from
+### Time
 
 ```
-$ ls /usr/share/zoneinfo
+ln -sf /usr/share/zoneinfo/<Region>/<City> /etc/localtime
 ```
 
-and `<City>` is one of the available options from
-
-```
-$ ls /usr/share/zoneinfo/<Region>
-```
+where `<Region>` is one of the available options from `ls /usr/share/zoneinfo` and `<City>` is one
+of the available options from `ls /usr/share/zoneinfo/<Region>`.
 
 To generate `/etc/adjtime`, execute
 
 ```
-$ hwclock --systohc
+hwclock --systohc
 ```
 
-### Locale
+### Localisation
 
-Update `/etc/locale.gen` by uncommenting the desired localisations. To generate them, execute
+Update `/etc/locale.gen` by uncommenting the desired localisations, e.g., `en_GB.UTF-8`. To generate
+them, execute
 
 ```
-$ locale-gen
+locale-gen
 ```
 
 Create `/etc/locale.conf` and set the variables
-[`LANG`](http://www.gnu.org/software/gettext/manual/gettext.html#Locale-Names) and
-[`LANGUAGE`](http://www.gnu.org/software/gettext/manual/gettext.html#The-LANGUAGE-variable) to the
-desired values
+[`LANG`](https://www.gnu.org/software/gettext/manual/gettext.html#Locale-Names) and
+[`LANGUAGE`](https://www.gnu.org/software/gettext/manual/gettext.html#The-LANGUAGE-variable) to
+the desired values, e.g.,
 
 {: data-file="/etc/locale.conf"}
 ```
-LANG=<localisation>
-LANGUAGE=<list_languages>
+LANG=en_GB.UTF-8
+LANGUAGE=en_GB
 ```
 
+### Linux Console
+
 Make the desired
-[keymap](https://wiki.archlinux.org/title/Linux_console/Keyboard_configuration#Keymaps) persistent
-by setting `KEYMAP` in `/etc/vconsole.conf`
+[keymap](https://wiki.archlinux.org/title/Linux_console/Keyboard_configuration#Keymaps) and
+[console font](https://wiki.archlinux.org/title/Linux_console#Fonts) persistent by setting
+`KEYMAP` and `FONT` in `/etc/vconsole.conf`, e.g.,
 
 {: data-file="/etc/vconsole.conf"}
 ```
-KEYMAP=<map>
+KEYMAP=uk
+FONT=Lat2-Terminus16
 ```
 
-### Network configuration
+### Network Configuration
 
 Create `/etc/hostname` and set the desired hostname `<hostname>`
 
@@ -240,27 +266,36 @@ Create `/etc/hosts` and add matching entries
 
 If the system has a permanent IP address, it should be used instead of `127.0.1.1`.
 
+### Network Manager - NetworkManager
+
 Enable NetworkManager to start at boot
 
 ```
-$ systemctl enable NetworkManager.service
-$ systemctl enable NetworkManager-dispatcher.service
+systemctl enable NetworkManager.service
+systemctl enable NetworkManager-dispatcher.service
 ```
 
 ### Configure `mkinitcpio`
 
-Update `/etc/mkinitcpio.conf` so that it contains the following hooks
+Update `/etc/mkinitcpio.conf` so that it contains the following hooks (see
+[dm-crypt/System configuration](https://wiki.archlinux.org/title/Dm-crypt/System_configuration#mkinitcpio))
 
 {: data-file="/etc/mkinitcpio.conf"}
 ```
 ...
-HOOKS=(base udev autodetect modconf kms keyboard keymap consolefont block encrypt filesystems fsck)
+HOOKS=(base udev keyboard autodetect microcode modconf kms keymap consolefont block encrypt filesystems fsck)
 ...
 ```
 
-`encrypt` must be placed after the `udev` hook and `keymap` must appear before the `encrypt` hook
-(otherwise the encryption password is entered using the default US keymap instead of that specified
-in `/etc/vconsole.conf`).
+- `keyboard` appears before `autodetect` so that the drivers for all keyboards are included, not
+  only for those connected when the initramfs is generated (e.g., to enter the passphrase with an
+  external keyboard).
+- `microcode` appears after `autodetect` so that only the microcode for the system's processor is
+  included.
+- `keymap` appears before `encrypt` so that the encryption passphrase is entered using the keymap
+  specified in `/etc/vconsole.conf`; otherwise, the default US keymap is used.
+- `consolefont` loads the console font specified in `/etc/vconsole.conf` in early userspace.
+- `encrypt` must appear after the `udev` hook.
 
 Regenerate the initramfs
 
@@ -268,54 +303,94 @@ Regenerate the initramfs
 mkinitcpio -p linux
 ```
 
-### Set root password
+### Set Root Password
 
 ```
-$ passwd
+passwd
 ```
 
-### Boot loader
+### Boot Loader - rEFInd
 
-Get the [latest version of rEFInd](https://www.rodsbooks.com/refind/getting.html), uncompress the
-file and copy the rEFInd files into the ESP
+rEFInd is installed in the ESP, in the directory `<rEFInd_dir>` and with the file name
+`<rEFInd_efi>`. Both depend on how the firmware finds the boot loader:
+
+| Firmware | `<rEFInd_dir>` | `<rEFInd_efi>` |
+|---|---|---|
+| Boots the entries in its boot menu (most PCs) | `/esp/EFI/refind` | `refind_x64.efi` |
+| Only boots the fallback path (e.g., Macs) | `/esp/EFI/BOOT` | `bootx64.efi` |
+
+In the second case, if `/esp/EFI/BOOT` already exists (e.g., with Windows' fallback loader), move
+it or delete it first.
+
+Install rEFInd
 
 ```
-$ pacman -S wget unzip
-$ wget https://downloads.sourceforge.net/project/refind/<version>/refind-bin-<version>.zip
-$ unzip refind-bin-<version>.zip
-$ cp -r refind-bin-<version>/refind /esp/EFI/
+pacman -S refind
 ```
 
-Remove files not relevant to the x64 architecture
+and copy its sample configuration file into the ESP
 
 ```
-$ cd /esp/EFI/refind
-$ rm -r refind_ia32.efi refind_aa64.efi drivers_ia32 drivers_aa64 tools_ia32 tools_aa64
+mkdir -p <rEFInd_dir>
+cp /usr/share/refind/refind.conf-sample <rEFInd_dir>/refind.conf
 ```
 
-Also, it is [strongly recommended](https://www.rodsbooks.com/refind/installing.html#linux) to remove
-unneeded drivers in `drivers_x64` (see rEFInd's
+Copy the rEFInd boot manager and its icons from the package into the ESP. The copy is done with the
+script `/usr/local/bin/refind-update-esp`, so that it can be repeated automatically after each
+update of the package (see the pacman hook below). The file system drivers in
+`/usr/share/refind/drivers_x64` are not copied, because the kernel and the initramfs are in the ESP,
+which the firmware can already read (see rEFInd's
 [page on drivers](https://www.rodsbooks.com/refind/drivers.html)).
 
-Rename the configuration file
+{: data-file="/usr/local/bin/refind-update-esp"}
+```
+#!/bin/sh
+# Copy the rEFInd boot manager and its icons from the refind package to the ESP
+set -e
+
+refind_dir=<rEFInd_dir>
+refind_efi=<rEFInd_efi>
+
+cp /usr/share/refind/refind_x64.efi "$refind_dir/$refind_efi"
+cp -r /usr/share/refind/icons "$refind_dir/"
+echo "$refind_dir/refind.conf was not updated; compare it with /usr/share/refind/refind.conf-sample for new options."
+```
+
+Make the script executable and run it
 
 ```
-$ mv refind.conf-sample refind.conf
+chmod 755 /usr/local/bin/refind-update-esp
+refind-update-esp
 ```
 
-The boot option for this installation will be specified with a
-[manual boot stanza](https://www.rodsbooks.com/refind/configfile.html#stanzas). Kernel parameters
-are set in the boot stanza. Particularly, we need to set those required to boot from an encrypted
-root partition:
+Updating the package does not update the rEFInd files in the ESP. To run the script automatically
+after each update, create the following pacman hook (create the directory `/etc/pacman.d/hooks`
+first if it does not exist)
 
-- `root`: specifies the device of the decrypted root file system;
-- `cryptdevice`: parsed by `mkinitcpio`'s `encrypt` hook to identify the device containing the
-  encrypted system. This will make the system prompt for the passphrase to unlock the device
-  containing the encrypted installation on boot.
+{: data-file="/etc/pacman.d/hooks/refind.hook"}
+```
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = refind
 
-Create a manual boot stanza at the end of `/esp/EFI/refind/refind.conf`
+[Action]
+Description = Updating rEFInd in the ESP...
+When = PostTransaction
+Exec = /usr/local/bin/refind-update-esp
+```
 
-{: data-file="/esp/EFI/refind/refind.conf"}
+The boot option for this installation is a
+[manual boot stanza](https://www.rodsbooks.com/refind/configfile.html#stanzas), which also sets the
+kernel parameters required to boot from an encrypted root partition:
+
+- `cryptdevice`: parsed by `mkinitcpio`'s `encrypt` hook to identify the encrypted root partition,
+  so that the system prompts for its passphrase at boot;
+- `root`: specifies the device of the decrypted root file system.
+
+Create the boot stanza at the end of `<rEFInd_dir>/refind.conf`
+
+{: data-file="<rEFInd_dir>/refind.conf"}
 ```
 ...
 menuentry "Arch Linux" {
@@ -327,57 +402,99 @@ menuentry "Arch Linux" {
 ```
 
 where `<PARTUUID_ESP>` is the PARTUUID of `/dev/<devpart_ESP>` and `<UUID_root>` is the UUID of
-`/dev/<devpart_root>`. The PARTUUID and UUID can be obtained with
+`/dev/<devpart_root>`. The PARTUUID and UUID can be obtained with `blkid`.
+
+If the firmware boots the entries in its boot menu (first row of the table above), add rEFInd to the
+boot menu and make it the first boot option
 
 ```
-$ blkid
+efibootmgr --create --disk /dev/<dev> --part <num_ESP> \
+    --loader /EFI/refind/refind_x64.efi --label rEFInd
 ```
 
-### Unlock the home partition at boot
+where `<dev>` is the device identifier of the disk containing the ESP (e.g., `sda` or `nvme0n1`)
+and `<num_ESP>` is the partition number of the ESP (e.g., `1` for `sda1` or `nvme0n1p1`). To check
+the entry and the boot order, run `efibootmgr -v`.
 
-Create or use an existing file for unlocking the home partition and set the correct permissions:
+If rEFInd does not start after rebooting, the firmware ignores boot entries created from the
+operating system. In that case, add the entry from the firmware setup instead, selecting the file
+`\EFI\refind\refind_x64.efi` on the ESP, and move it to the top of the boot order.
+
+### Unlock the Home Partition at Boot
+
+Create a key file for unlocking the home partition, or use an existing one, and set the correct
+permissions. The key file is stored in `/etc/cryptsetup-keys.d/` and named `crypthome.key` after
+the mapped device of the home partition, so that systemd finds it automatically at boot (see
+[crypttab(5)](https://www.freedesktop.org/software/systemd/man/latest/crypttab.html)). First,
+create the directory
+
+```
+mkdir -m 700 /etc/cryptsetup-keys.d
+```
 
 - If creating a file, execute
 
   ```
-  $ dd bs=512 count=4 if=/dev/random of=/etc/keyfile-home iflag=fullblock status=progress
-  $ chmod 600 /etc/keyfile-home
+  (umask 077; dd bs=512 count=4 if=/dev/random of=/etc/cryptsetup-keys.d/crypthome.key iflag=fullblock)
+  chmod 600 /etc/cryptsetup-keys.d/crypthome.key
   ```
 
 - If copying a file, execute
 
   ```
-  $ cp <path_to_file> /etc/keyfile-home
-  $ chmod 600 /etc/keyfile-home
+  (umask 077; cp <path_to_file> /etc/cryptsetup-keys.d/crypthome.key)
+  chmod 600 /etc/cryptsetup-keys.d/crypthome.key
   ```
 
-Add a keyslot for the keyfile to the LUKS header
+`umask 077` makes the file readable only by `root` from the moment it is created. It runs in a
+subshell, so it does not affect the rest of the session.
+
+Add a keyslot for the key file to the LUKS header
 
 ```
-$ cryptsetup luksAddKey /dev/<devpart_home> /etc/keyfile-home
+cryptsetup luksAddKey /dev/<devpart_home> /etc/cryptsetup-keys.d/crypthome.key
 ```
 
-Update `/etc/crypttab` for automatically unlocking the home partition at boot
+Update `/etc/crypttab` for automatically unlocking the home partition at boot (with `none` as the
+key file, systemd loads `/etc/cryptsetup-keys.d/crypthome.key`)
 
 {: data-file="/etc/crypttab"}
 ```
-home    UUID=<UUID_home>    /etc/keyfile-home
+crypthome    UUID=<UUID_home>    none
 ```
 
 where `<UUID_home>` is the UUID of `/dev/<devpart_home>`.
 
-### Reboot
+### Periodic TRIM
+
+If the system is installed on an SSD, check that it supports TRIM
+
+```
+lsblk --discard
+```
+
+Non-zero values in the `DISC-GRAN` and `DISC-MAX` columns mean that the device supports TRIM. If
+it does, enable [periodic TRIM](https://wiki.archlinux.org/title/Solid_state_drive#Periodic_TRIM)
+
+```
+systemctl enable fstrim.timer
+```
+
+TRIM reaches the SSD because the encrypted partitions are unlocked with `--allow-discards` (see
+[Unlock the Encrypted Partitions](#unlock-the-encrypted-partitions)).
+
+## Reboot
 
 Exit the chroot environment by executing `exit` or pressing <kbd>Ctrl</kbd>+<kbd>D</kbd>. Then,
 unmount all partitions
 
 ```
-$ umount -R /mnt
+umount -R /mnt
 ```
 
 Restart the machine by executing `reboot`.
 
-## Post-installation
+## Post-Installation
 
 Configure the system following the [post-installation guide](postinstallation.md). Also, take a look
 at the [post-installation guides](../index.md#arch-linux) for different devices.
