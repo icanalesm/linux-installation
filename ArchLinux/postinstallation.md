@@ -235,22 +235,19 @@ sudo pacman -S xorg-server xorg-xinit xorg-xrandr
 
 #### Touchpad - Tap-to-Click and Correct Scrolling
 
-Add `Option "Tapping" "On"` and `Option "NaturalScrolling" "Off"` to the *touchpad* section in
-`/etc/X11/xorg.conf.d/40-libinput.conf`
+Create a configuration snippet for touchpads that enables tap-to-click and disables natural
+scrolling
 
-{: data-file="/etc/X11/xorg.conf.d/40-libinput.conf"}
+{: data-file="/etc/X11/xorg.conf.d/30-touchpad.conf"}
 ```
 Section "InputClass"
-	Identifier "libinput touchpad catchall"
-	MatchIsTouchpad "on"
-	MatchDevicePath "/dev/input/event*"
+	Identifier "touchpad"
 	Driver "libinput"
+	MatchIsTouchpad "on"
 	Option "Tapping" "On"
 	Option "NaturalScrolling" "Off"
 EndSection
 ```
-
-If the file does not exist, copy `40-libinput.conf` from `/usr/share/X11/xorg.conf.d/`.
 
 ## Window Manager
 
