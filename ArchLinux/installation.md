@@ -23,16 +23,12 @@ The system has the following characteristics:
   partitions
 - Boot loader: [rEFInd](https://www.rodsbooks.com/refind)
 - Network manager: [NetworkManager](https://networkmanager.dev)
-- Firewall: [firewalld](https://firewalld.org)
-- Time synchronization: [chrony](https://chrony-project.org)
-- Display server: [Xorg](https://www.x.org)
-- Sound server: [PipeWire](https://pipewire.org)
-- Power management: [TLP](https://linrunner.de/tlp)
 
-The instructions are based on the
-[installation](https://wiki.archlinux.org/title/Installation_guide) and
-[dm-crypt](https://wiki.archlinux.org/title/Dm-crypt) pages of the
-[ArchWiki](https://wiki.archlinux.org/).
+The guide is meant to be read as a recipe: just follow the steps. For background, alternatives and
+troubleshooting, see the [ArchWiki](https://wiki.archlinux.org), mainly its
+[Installation guide](https://wiki.archlinux.org/title/Installation_guide) and
+[dm-crypt/Encrypting an entire system](https://wiki.archlinux.org/title/Dm-crypt/Encrypting_an_entire_system)
+pages.
 
 ## Pre-Installation
 
@@ -46,9 +42,7 @@ loadkeys <map>
 
 where `<map>` is one of the available layouts listed by `localectl list-keymaps`.
 
-### Connect to the Internet
-
-Verify that there is a working Internet connection
+### Verify the Internet Connection
 
 ```
 ping archlinux.org
@@ -58,11 +52,13 @@ If no connection is available, follow ArchWiki's
 [connect to the internet](https://wiki.archlinux.org/title/Installation_guide#Connect_to_the_internet)
 (or [Network configuration](https://wiki.archlinux.org/title/Network_configuration)).
 
-### Update the System Clock
+### Verify the System Clock Is Synchronised
 
 ```
-timedatectl set-ntp true
+timedatectl
 ```
+
+and check that `System clock synchronized` is `yes`.
 
 ### Partition the Disks
 
@@ -128,15 +124,9 @@ cryptsetup luksFormat --verbose --verify-passphrase --type luks2 \
 ### Unlock the Encrypted Partitions
 
 ```
-cryptsetup open --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
-    --persistent /dev/<devpart_root> cryptroot
-cryptsetup open --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
-    --persistent /dev/<devpart_home> crypthome
+cryptsetup open /dev/<devpart_root> cryptroot
+cryptsetup open /dev/<devpart_home> crypthome
 ```
-
-- The `--persistent` option stores the other options in the LUKS2 header, so they are applied
-  every time the partitions are unlocked, including at boot. To check them, run
-  `cryptsetup luksDump /dev/<devpart_root>` and look for the `Flags` line.
 
 Unlocking the partitions will map them to a new device name under `/dev/mapper` using the device
 mapper. For example, the commands above will map `/dev/<devpart_root>` to `/dev/mapper/cryptroot`
@@ -174,7 +164,7 @@ priority when downloading a package). This file will be copied to the new system
 ### Install Initial Packages
 
 ```
-pacstrap /mnt base linux linux-firmware <microcode> e2fsprogs dosfstools networkmanager vim
+pacstrap -K /mnt base linux linux-firmware <microcode> e2fsprogs dosfstools networkmanager vim
 ```
 
 where `<microcode>` is `amd-ucode` for AMD processors or `intel-ucode` for Intel processors.
@@ -195,7 +185,7 @@ In `/mnt/etc/fstab`:
 ### Change Root into the New System
 
 ```
-arch-chroot /mnt
+arch-chroot -S /mnt
 ```
 
 ### Time
@@ -215,17 +205,17 @@ hwclock --systohc
 
 ### Localisation
 
-Update `/etc/locale.gen` by uncommenting the desired localisations, e.g., `en_GB.UTF-8`. To generate
-them, execute
+Uncomment the desired [locales](https://wiki.archlinux.org/title/Locale) in `/etc/locale.gen`,
+e.g., `en_GB.UTF-8`, and generate them with
 
 ```
 locale-gen
 ```
 
-Create `/etc/locale.conf` and set the variables
+Create `/etc/locale.conf` and set the
 [`LANG`](https://www.gnu.org/software/gettext/manual/gettext.html#Locale-Names) and
-[`LANGUAGE`](https://www.gnu.org/software/gettext/manual/gettext.html#The-LANGUAGE-variable) to
-the desired values, e.g.,
+[`LANGUAGE`](https://www.gnu.org/software/gettext/manual/gettext.html#The-LANGUAGE-variable)
+variables, e.g.,
 
 {: data-file="/etc/locale.conf"}
 ```
@@ -248,23 +238,12 @@ FONT=Lat2-Terminus16
 
 ### Network Configuration
 
-Create `/etc/hostname` and set the desired hostname `<hostname>`
+Create `/etc/hostname` and set the desired hostname
 
 {: data-file="/etc/hostname"}
 ```
 <hostname>
 ```
-
-Create `/etc/hosts` and add matching entries
-
-{: data-file="/etc/hosts"}
-```
-127.0.0.1    localhost
-::1          localhost
-127.0.1.1    <hostname>
-```
-
-If the system has a permanent IP address, it should be used instead of `127.0.1.1`.
 
 ### Network Manager - NetworkManager
 
@@ -300,7 +279,7 @@ HOOKS=(base udev keyboard autodetect microcode modconf kms keymap consolefont bl
 Regenerate the initramfs
 
 ```
-mkinitcpio -p linux
+mkinitcpio -P
 ```
 
 ### Set Root Password
@@ -308,117 +287,6 @@ mkinitcpio -p linux
 ```
 passwd
 ```
-
-### Boot Loader - rEFInd
-
-rEFInd is installed in the ESP, in the directory `<rEFInd_dir>` and with the file name
-`<rEFInd_efi>`. Both depend on how the firmware finds the boot loader:
-
-| Firmware | `<rEFInd_dir>` | `<rEFInd_efi>` |
-|---|---|---|
-| Boots the entries in its boot menu (most PCs) | `/esp/EFI/refind` | `refind_x64.efi` |
-| Only boots the fallback path (e.g., Macs) | `/esp/EFI/BOOT` | `bootx64.efi` |
-
-In the second case, if `/esp/EFI/BOOT` already exists (e.g., with Windows' fallback loader), move
-it or delete it first.
-
-Install rEFInd
-
-```
-pacman -S refind
-```
-
-and copy its sample configuration file into the ESP
-
-```
-mkdir -p <rEFInd_dir>
-cp /usr/share/refind/refind.conf-sample <rEFInd_dir>/refind.conf
-```
-
-Copy the rEFInd boot manager and its icons from the package into the ESP. The copy is done with the
-script `/usr/local/bin/refind-update-esp`, so that it can be repeated automatically after each
-update of the package (see the pacman hook below). The file system drivers in
-`/usr/share/refind/drivers_x64` are not copied, because the kernel and the initramfs are in the ESP,
-which the firmware can already read (see rEFInd's
-[page on drivers](https://www.rodsbooks.com/refind/drivers.html)).
-
-{: data-file="/usr/local/bin/refind-update-esp"}
-```
-#!/bin/sh
-# Copy the rEFInd boot manager and its icons from the refind package to the ESP
-set -e
-
-refind_dir=<rEFInd_dir>
-refind_efi=<rEFInd_efi>
-
-cp /usr/share/refind/refind_x64.efi "$refind_dir/$refind_efi"
-cp -r /usr/share/refind/icons "$refind_dir/"
-echo "$refind_dir/refind.conf was not updated; compare it with /usr/share/refind/refind.conf-sample for new options."
-```
-
-Make the script executable and run it
-
-```
-chmod 755 /usr/local/bin/refind-update-esp
-refind-update-esp
-```
-
-Updating the package does not update the rEFInd files in the ESP. To run the script automatically
-after each update, create the following pacman hook (create the directory `/etc/pacman.d/hooks`
-first if it does not exist)
-
-{: data-file="/etc/pacman.d/hooks/refind.hook"}
-```
-[Trigger]
-Operation = Upgrade
-Type = Package
-Target = refind
-
-[Action]
-Description = Updating rEFInd in the ESP...
-When = PostTransaction
-Exec = /usr/local/bin/refind-update-esp
-```
-
-The boot option for this installation is a
-[manual boot stanza](https://www.rodsbooks.com/refind/configfile.html#stanzas), which also sets the
-kernel parameters required to boot from an encrypted root partition:
-
-- `cryptdevice`: parsed by `mkinitcpio`'s `encrypt` hook to identify the encrypted root partition,
-  so that the system prompts for its passphrase at boot;
-- `root`: specifies the device of the decrypted root file system.
-
-Create the boot stanza at the end of `<rEFInd_dir>/refind.conf`
-
-{: data-file="<rEFInd_dir>/refind.conf"}
-```
-...
-menuentry "Arch Linux" {
-    volume    "<PARTUUID_ESP>"
-    loader    /EFI/archlinux/vmlinuz-linux
-    initrd    /EFI/archlinux/initramfs-linux.img
-    options   "cryptdevice=UUID=<UUID_root>:cryptroot root=/dev/mapper/cryptroot"
-}
-```
-
-where `<PARTUUID_ESP>` is the PARTUUID of `/dev/<devpart_ESP>` and `<UUID_root>` is the UUID of
-`/dev/<devpart_root>`. The PARTUUID and UUID can be obtained with `blkid`.
-
-If the firmware boots the entries in its boot menu (first row of the table above), add rEFInd to the
-boot menu and make it the first boot option
-
-```
-efibootmgr --create --disk /dev/<dev> --part <num_ESP> \
-    --loader /EFI/refind/refind_x64.efi --label rEFInd
-```
-
-where `<dev>` is the device identifier of the disk containing the ESP (e.g., `sda` or `nvme0n1`)
-and `<num_ESP>` is the partition number of the ESP (e.g., `1` for `sda1` or `nvme0n1p1`). To check
-the entry and the boot order, run `efibootmgr -v`.
-
-If rEFInd does not start after rebooting, the firmware ignores boot entries created from the
-operating system. In that case, add the entry from the firmware setup instead, selecting the file
-`\EFI\refind\refind_x64.efi` on the ESP, and move it to the top of the boot order.
 
 ### Unlock the Home Partition at Boot
 
@@ -446,8 +314,7 @@ mkdir -m 700 /etc/cryptsetup-keys.d
   chmod 600 /etc/cryptsetup-keys.d/crypthome.key
   ```
 
-`umask 077` makes the file readable only by `root` from the moment it is created. It runs in a
-subshell, so it does not affect the rest of the session.
+`umask 077` makes the file readable only by `root` from the moment it is created.
 
 Add a keyslot for the key file to the LUKS header
 
@@ -465,23 +332,118 @@ crypthome    UUID=<UUID_home>    none
 
 where `<UUID_home>` is the UUID of `/dev/<devpart_home>`.
 
-### Periodic TRIM
+### Boot Loader - rEFInd
 
-If the system is installed on an SSD, check that it supports TRIM
+rEFInd is installed in the ESP, in the directory `<rEFInd_dir>` and with the file name
+`<rEFInd_efi>`. Both depend on how the computer's UEFI firmware finds the boot loader:
+
+| UEFI firmware | `<rEFInd_dir>` | `<rEFInd_efi>` |
+|---|---|---|
+| Boots the entries in its boot menu (most PCs) | `/esp/EFI/refind` | `refind_x64.efi` |
+| Only boots the fallback path (e.g., Macs) | `/esp/EFI/BOOT` | `bootx64.efi` |
+
+In the second case, if `/esp/EFI/BOOT` already exists (e.g., with Windows' fallback loader), move
+it or delete it first.
+
+Install rEFInd
 
 ```
-lsblk --discard
+pacman -S refind
 ```
 
-Non-zero values in the `DISC-GRAN` and `DISC-MAX` columns mean that the device supports TRIM. If
-it does, enable [periodic TRIM](https://wiki.archlinux.org/title/Solid_state_drive#Periodic_TRIM)
+and copy the boot manager, its sample configuration and its icons into the ESP
 
 ```
-systemctl enable fstrim.timer
+mkdir -p <rEFInd_dir>
+cp /usr/share/refind/refind_x64.efi <rEFInd_dir>/<rEFInd_efi>
+cp /usr/share/refind/refind.conf-sample <rEFInd_dir>/refind.conf
+cp -r /usr/share/refind/icons <rEFInd_dir>/
 ```
 
-TRIM reaches the SSD because the encrypted partitions are unlocked with `--allow-discards` (see
-[Unlock the Encrypted Partitions](#unlock-the-encrypted-partitions)).
+The file system drivers in `/usr/share/refind/drivers_x64` are not copied, because the kernel and
+the initramfs are in the ESP, which the UEFI firmware can already read (see rEFInd's
+[page on drivers](https://www.rodsbooks.com/refind/drivers.html)).
+
+Updating the rEFInd package does not update the rEFInd files in the ESP. To copy the boot manager
+and its icons after each update, create the script `/usr/local/bin/refind-update-esp`
+
+{: data-file="/usr/local/bin/refind-update-esp"}
+```
+#!/bin/sh
+# Copy the rEFInd boot manager and its icons from the refind package to the ESP
+set -e
+
+refind_dir=<rEFInd_dir>
+refind_efi=<rEFInd_efi>
+
+cp /usr/share/refind/refind_x64.efi "$refind_dir/$refind_efi"
+cp -r /usr/share/refind/icons "$refind_dir/"
+echo "$refind_dir/refind.conf was not updated; compare it with /usr/share/refind/refind.conf-sample for new options."
+```
+
+make it executable
+
+```
+chmod 755 /usr/local/bin/refind-update-esp
+```
+
+and create the [pacman hook](https://wiki.archlinux.org/title/Pacman#Hooks)
+`/etc/pacman.d/hooks/refind.hook` (create the directory `/etc/pacman.d/hooks` first if it does not
+exist)
+
+{: data-file="/etc/pacman.d/hooks/refind.hook"}
+```
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = refind
+
+[Action]
+Description = Updating rEFInd in the ESP...
+When = PostTransaction
+Exec = /usr/local/bin/refind-update-esp
+```
+
+The boot option for this installation is a
+[manual boot stanza](https://www.rodsbooks.com/refind/configfile.html#stanzas), which also sets the
+kernel parameters required to boot from an encrypted root partition (see
+[dm-crypt/System configuration](https://wiki.archlinux.org/title/Dm-crypt/System_configuration#Kernel_parameters)):
+
+- `cryptdevice`: parsed by `mkinitcpio`'s `encrypt` hook to identify the encrypted root partition,
+  so that the system prompts for its passphrase at boot;
+- `root`: specifies the device of the decrypted root file system.
+
+Create the boot stanza at the end of `<rEFInd_dir>/refind.conf`
+
+{: data-file="<rEFInd_dir>/refind.conf"}
+```
+...
+menuentry "Arch Linux" {
+    volume    "<PARTUUID_ESP>"
+    loader    /EFI/archlinux/vmlinuz-linux
+    initrd    /EFI/archlinux/initramfs-linux.img
+    options   "cryptdevice=UUID=<UUID_root>:cryptroot root=/dev/mapper/cryptroot"
+}
+```
+
+where `<PARTUUID_ESP>` is the PARTUUID of `/dev/<devpart_ESP>` and `<UUID_root>` is the UUID of
+`/dev/<devpart_root>`. The PARTUUID and UUID can be obtained with `blkid`.
+
+If the UEFI firmware boots the entries in its boot menu (first row of the table above), add rEFInd
+to the boot menu and make it the first boot option
+
+```
+efibootmgr --create --disk /dev/<dev> --part <num_ESP> \
+    --loader /EFI/refind/refind_x64.efi --label rEFInd
+```
+
+where `<dev>` is the device identifier of the disk containing the ESP (e.g., `sda` or `nvme0n1`)
+and `<num_ESP>` is the partition number of the ESP (e.g., `1` for `sda1` or `nvme0n1p1`). To check
+the entry and the boot order, run `efibootmgr -v`.
+
+If rEFInd does not start after rebooting, the UEFI firmware ignores boot entries created from the
+operating system. In that case, add the entry from the UEFI firmware setup instead, selecting the
+file `\EFI\refind\refind_x64.efi` on the ESP, and move it to the top of the boot order.
 
 ## Reboot
 
@@ -496,5 +458,6 @@ Restart the machine by executing `reboot`.
 
 ## Post-Installation
 
-Configure the system following the [post-installation guide](postinstallation.md). Also, take a look
-at the [post-installation guides](../index.md#arch-linux) for different devices.
+Configure the system following the [post-installation guide](postinstallation.md). Then, set up the
+graphical environment following the [graphical environment guide](graphical-environment.md). Also,
+take a look at the [device-specific guides](../index.md#arch-linux).

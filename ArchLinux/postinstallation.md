@@ -7,10 +7,22 @@ title: Arch Linux - Post-Installation
 Personal [Arch Linux](https://www.archlinux.org) post-installation guide; this is part of
 [my Linux installation guides](../index.md).
 
-**WARNING**: Put special attention when installing packages from the
+**WARNING**: Pay special attention when installing packages from the
 [AUR](https://aur.archlinux.org/). Carefully check the
 [PKGBUILD](https://wiki.archlinux.org/title/PKGBUILD), any *.install* files and any other files in
 the package for malicious or dangerous commands.
+
+## Overview
+
+This guide sets up the following components:
+
+- Privilege elevation: [sudo](https://www.sudo.ws)
+- Firewall: [firewalld](https://firewalld.org)
+- Time synchronization: [chrony](https://chrony-project.org)
+- Power management: [TLP](https://linrunner.de/tlp)
+- Sound server: [PipeWire](https://pipewire.org)
+- Bluetooth: [BlueZ](https://www.bluez.org)
+- Printing: [CUPS](https://openprinting.github.io/cups/)
 
 ## Privilege Elevation
 
@@ -33,7 +45,7 @@ commands as other users.
 
 ## Create Unprivileged User
 
-As the `root` user, create a non-privileged user `<user>`
+As the `root` user, create an unprivileged user `<user>`
 
 ```
 useradd -U -u <uid> -m -k /dev/null <user>
@@ -46,7 +58,46 @@ where `<uid>` is the user ID. Add `<user>` to the `wheel` group
 usermod -aG wheel <user>
 ```
 
-It will be assumed that the rest of this guide is done using an unprivileged user.
+It will be assumed that the rest of this guide is done by an unprivileged user.
+
+## Solid State Drive
+
+If the system is installed on an SSD, check that it supports TRIM
+
+```
+lsblk --discard
+```
+
+Non-zero values in the `DISC-GRAN` and `DISC-MAX` columns mean that the device supports TRIM. If it
+does, allow discards and disable the dm-crypt workqueues on the encrypted partitions, setting those
+options as default in the LUKS2 header with `--persistent` (see
+[dm-crypt/Specialties](https://wiki.archlinux.org/title/Dm-crypt/Specialties))
+
+```
+sudo cryptsetup --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
+    --persistent refresh cryptroot
+sudo cryptsetup --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
+    --persistent refresh crypthome
+```
+
+To check them, run `sudo cryptsetup luksDump /dev/<devpart_root>` and
+`sudo cryptsetup luksDump /dev/<devpart_home>` and look for the `Flags` line, where
+`<devpart_root>` and `<devpart_home>` are the root and home partitions (see the
+[installation guide](installation.md#partition-the-disks)). Then, enable
+[periodic TRIM](https://wiki.archlinux.org/title/Solid_state_drive#Periodic_TRIM)
+
+```
+sudo systemctl enable --now fstrim.timer
+```
+
+## Firewall
+
+### firewalld
+
+```
+sudo pacman -S firewalld
+sudo systemctl enable --now firewalld.service
+```
 
 ## General Packages
 
@@ -56,14 +107,23 @@ sudo pacman -S base-devel man-db man-pages openssh tmux rsync git wget unzip p7z
 
 ## Kernel Parameters
 
+Add the following kernel parameters:
+
 - `rw`: the root device is mounted read-write instead of read-only (see this
   [forum post](https://bbs.archlinux.org/viewtopic.php?pid=1303683#p1303683)).
-- `quiet loglevel=3 udev.log_priority=3`: silent boot.
+- `quiet loglevel=3 udev.log_level=3`: silent boot.
 
-Add the parameters above to the `options` of the
-[boot stanza](https://www.rodsbooks.com/refind/configfile.html#stanzas) in
-`<rEFInd_dir>/refind.conf`, where `<rEFInd_dir>` is the directory of the ESP where rEFInd is
-installed (see the [installation guide](installation.md#boot-loader---refind)).
+With rEFInd, the kernel parameters are specified with the `options` keyword of the
+[boot stanza](https://www.rodsbooks.com/refind/configfile.html#stanzas). This is done in the
+section below.
+
+## Boot Loader
+
+### rEFInd
+
+Add the [kernel parameters](#kernel-parameters) in `<rEFInd_dir>/refind.conf`, where
+`<rEFInd_dir>` is the directory of the ESP where rEFInd is installed (see the
+[installation guide](installation.md#boot-loader---refind))
 
 {: data-file="<rEFInd_dir>/refind.conf"}
 ```
@@ -72,15 +132,13 @@ menuentry "Arch Linux" {
     volume    "<PARTUUID_ESP>"
     loader    /EFI/archlinux/vmlinuz-linux
     initrd    /EFI/archlinux/initramfs-linux.img
-    options   "cryptdevice=UUID=<UUID_root>:cryptroot root=/dev/mapper/cryptroot rw quiet loglevel=3 udev.log_priority=3"
+    options   "cryptdevice=UUID=<UUID_root>:cryptroot root=/dev/mapper/cryptroot rw quiet loglevel=3 udev.log_level=3"
 }
 ```
 
-## Boot Loader
+#### Configuration and Theme
 
-### rEFInd
-
-Get rEFInd themes and copy the relevant files to the ESP
+Get the files for the custom theme
 
 ```
 git clone https://github.com/bobafetthotmail/refind-theme-regular.git
@@ -96,6 +154,7 @@ Create `<rEFInd_dir>/myconf.conf` with the following content
 
 {: data-file="<rEFInd_dir>/myconf.conf"}
 ```
+# Configuration
 timeout 20
 use_nvram false
 hideui label,singleuser,hints
@@ -103,6 +162,7 @@ use_graphics_for linux,osx,windows
 showtools shell,gdisk,memtest,mok_tool,apple_recovery,windows_recovery,about,hidden_tags,firmware,reboot,exit
 scanfor manual,external
 
+# Theme
 icons_dir theme/icons
 big_icon_size 128
 small_icon_size 48
@@ -119,15 +179,6 @@ include the file `myconf.conf`
 ...
 include myconf.conf
 ...
-```
-
-## Firewall
-
-### firewalld
-
-```
-sudo pacman -S firewalld
-sudo systemctl enable --now firewalld.service
 ```
 
 ## NTP
@@ -151,8 +202,8 @@ pool 2.pool.ntp.org iburst maxsources 4
 enable `chronyd.service`
 
 ```
-sudo systemctl disable systemd-timesyncd.service
-sudo systemctl enable chronyd.service
+sudo systemctl disable --now systemd-timesyncd.service
+sudo systemctl enable --now chronyd.service
 ```
 
 Install the dispatcher script
@@ -165,6 +216,8 @@ sudo chmod 700 /etc/NetworkManager/dispatcher.d/20-chrony-onoffline.sh
 ## Power Management
 
 ### TLP
+
+If the system is a laptop, install and enable TLP
 
 ```
 sudo pacman -S ethtool smartmontools tlp tlp-rdw
@@ -195,13 +248,14 @@ STOP_CHARGE_THRESH_BAT0=85
 ### PipeWire
 
 ```
-sudo pacman -S pipewire wireplumber pipewire-alsa pipewire-pulse pipewire-jack pavucontrol
+sudo pacman -S pipewire wireplumber pipewire-alsa pipewire-pulse pipewire-jack
 ```
 
 ## Bluetooth
 
 ```
 sudo pacman -S bluez bluez-utils
+sudo systemctl enable --now bluetooth.service
 ```
 
 ## Backlight Control
@@ -212,12 +266,6 @@ sudo pacman -S bluez bluez-utils
 sudo pacman -S brightnessctl
 ```
 
-## Fonts
-
-```
-sudo pacman -S ttf-ibm-plex otf-font-awesome
-```
-
 ## Printing
 
 ```
@@ -225,108 +273,7 @@ sudo pacman -S cups cups-pdf
 sudo systemctl enable --now cups.socket
 ```
 
-## X Window System
+## Graphical Environment
 
-```
-sudo pacman -S xorg-server xorg-xinit xorg-xrandr
-```
-
-### Keyboard and Touchpad Configuration
-
-#### Touchpad - Tap-to-Click and Correct Scrolling
-
-Create a configuration snippet for touchpads that enables tap-to-click and disables natural
-scrolling
-
-{: data-file="/etc/X11/xorg.conf.d/30-touchpad.conf"}
-```
-Section "InputClass"
-	Identifier "touchpad"
-	Driver "libinput"
-	MatchIsTouchpad "on"
-	Option "Tapping" "On"
-	Option "NaturalScrolling" "Off"
-EndSection
-```
-
-## Window Manager
-
-### dwm
-
-If not already installed, install the required dependencies
-
-```
-sudo pacman -S libx11 libxft libxinerama
-```
-
-Install [my fork](https://github.com/icanalesm/dwm) of [dwm](https://dwm.suckless.org/)
-
-```
-git clone https://github.com/icanalesm/dwm.git
-cd dwm
-make
-sudo make install
-```
-
-To execute `dwm` with `startx`, create `~/.xinitrc` and add `exec dwm` at the end of the file.
-
-## Terminal Emulator
-
-### st
-
-Install [my fork](https://github.com/icanalesm/st) of [st](https://st.suckless.org/)
-
-```
-git clone https://github.com/icanalesm/st.git
-cd st
-make
-sudo make install
-```
-
-## Desktop Notifications
-
-### dunst
-
-```
-sudo pacman -S libnotify dunst
-```
-
-## Web Browser
-
-### Firefox
-
-```
-sudo pacman -S firefox
-```
-
-## PDF Viewer
-
-### zathura
-
-```
-sudo pacman -S zathura zathura-pdf-mupdf zathura-ps zathura-djvu
-```
-
-## Image Viewer
-
-### feh
-
-```
-sudo pacman -S feh imagemagick
-```
-
-## Monitor Colour Calibration
-
-### xcalib
-
-```
-sudo pacman -S xcalib
-```
-
-## Screen Colour Temperature
-
-### redshift
-
-```
-sudo pacman -S redshift
-```
+Set up the graphical environment following the
+[graphical environment guide](graphical-environment.md).
