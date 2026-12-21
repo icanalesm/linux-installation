@@ -121,63 +121,52 @@ section below.
 
 ### rEFInd
 
-Add the [kernel parameters](#kernel-parameters) in `<rEFInd_dir>/refind.conf`, where
-`<rEFInd_dir>` is the directory of the ESP where rEFInd is installed (see the
+Add the [kernel parameters](#kernel-parameters) in `/esp/<rEFInd_dir>/refind.conf`, where
+`<rEFInd_dir>` is the directory in the ESP where rEFInd is installed (see the
 [installation guide](installation.md#boot-loader---refind))
 
-{: data-file="<rEFInd_dir>/refind.conf"}
+{: data-file="/esp/<rEFInd_dir>/refind.conf"}
 ```
 ...
 menuentry "Arch Linux" {
     volume    "<PARTUUID_ESP>"
+    icon      /<rEFInd_dir>/icons/os_arch.png
     loader    /EFI/archlinux/vmlinuz-linux
     initrd    /EFI/archlinux/initramfs-linux.img
     options   "cryptdevice=UUID=<UUID_root>:cryptroot root=/dev/mapper/cryptroot rw quiet loglevel=3 udev.log_level=3"
 }
 ```
 
-#### Configuration and Theme
+#### Theme
 
 Get the files for the custom theme
 
 ```
 git clone https://github.com/bobafetthotmail/refind-theme-regular.git
 git clone https://github.com/htower/refind-theme-regular-black.git
-sudo mkdir -p <rEFInd_dir>/theme/icons
-sudo cp refind-theme-regular/icons/256-96/* <rEFInd_dir>/theme/icons
-sudo cp refind-theme-regular-black/icons/256-96/bg.png <rEFInd_dir>/theme/icons/bg_black.png
-sudo cp refind-theme-regular-black/icons/256-96/selection-big.png <rEFInd_dir>/theme/icons/selection_black-big.png
-sudo cp refind-theme-regular-black/icons/256-96/selection-small.png <rEFInd_dir>/theme/icons/selection_black-small.png
+sudo mkdir -p /esp/<rEFInd_dir>/theme/icons
+sudo cp refind-theme-regular/icons/256-96/* /esp/<rEFInd_dir>/theme/icons
+sudo cp refind-theme-regular-black/icons/256-96/bg.png /esp/<rEFInd_dir>/theme/icons/bg_black.png
+sudo cp refind-theme-regular-black/icons/256-96/selection-big.png /esp/<rEFInd_dir>/theme/icons/selection_black-big.png
+sudo cp refind-theme-regular-black/icons/256-96/selection-small.png /esp/<rEFInd_dir>/theme/icons/selection_black-small.png
 ```
 
-Create `<rEFInd_dir>/myconf.conf` with the following content
+Add the theme options to `/esp/<rEFInd_dir>/refind.conf`, before the boot stanza, and update the
+stanza's icon path
 
-{: data-file="<rEFInd_dir>/myconf.conf"}
+{: data-file="/esp/<rEFInd_dir>/refind.conf"}
 ```
-# Configuration
-timeout 20
-use_nvram false
-hideui label,singleuser,hints
-use_graphics_for linux,osx,windows
-showtools shell,gdisk,memtest,mok_tool,apple_recovery,windows_recovery,about,hidden_tags,firmware,reboot,exit
-scanfor manual,external
-
-# Theme
+...
 icons_dir theme/icons
 big_icon_size 128
 small_icon_size 48
 banner theme/icons/bg_black.png
 selection_big theme/icons/selection_black-big.png
 selection_small theme/icons/selection_black-small.png
-```
 
-Comment out the configuration values in `<rEFInd_dir>/refind.conf` (except the boot stanza) and
-include the file `myconf.conf`
-
-{: data-file="<rEFInd_dir>/refind.conf"}
-```
-...
-include myconf.conf
+menuentry "Arch Linux" {
+    volume    "<PARTUUID_ESP>"
+    icon      /<rEFInd_dir>/theme/icons/os_arch.png
 ...
 ```
 

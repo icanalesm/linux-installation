@@ -1,14 +1,16 @@
 #!/bin/sh
 
 # Install and configure rEFInd as described in the installation and post-installation guides.
-# Run in the chroot during the installation. The boot stanza and the efibootmgr entry are not
-# created; follow the installation guide for those.
+# Run in the chroot during the installation. The efibootmgr entry is not created; follow the
+# installation guide for that.
 
 set -eu
 
 # Directory and file name of rEFInd in the ESP (see the table in the installation guide)
 refind_dir=
 refind_efi=
+# Root partition, without /dev (e.g., nvme0n1p2)
+devpart_root=
 
 # Check run parameters; nothing is changed unless all of them pass
 
@@ -17,7 +19,7 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-for var in refind_dir refind_efi; do
+for var in refind_dir refind_efi devpart_root; do
     eval "value=\$$var"
     if [ -z "$value" ]; then
         echo "Set $var at the top of this script." >&2
@@ -30,11 +32,19 @@ fail() {
     echo "$1" >&2
     failed=yes
 }
-if ! mountpoint -q /esp; then
+if mountpoint -q /esp; then
+    esp_partuuid=$(blkid -s PARTUUID -o value "$(findmnt -no SOURCE /esp)" || true)
+    if [ -z "$esp_partuuid" ]; then
+        fail "PARTUUID of the ESP not found."
+    fi
+else
     fail "The ESP is not mounted on /esp."
 fi
+if ! cryptsetup isLuks "/dev/$devpart_root"; then
+    fail "/dev/$devpart_root is not a LUKS partition."
+fi
 case "$refind_dir $refind_efi" in
-    "/esp/EFI/refind refind_x64.efi" | "/esp/EFI/BOOT bootx64.efi") ;;
+    "EFI/refind refind_x64.efi" | "EFI/BOOT bootx64.efi") ;;
     *) fail "refind_dir and refind_efi must be one of the combinations listed in the installation guide." ;;
 esac
 if [ "$failed" = yes ]; then
@@ -43,14 +53,10 @@ fi
 
 pacman -S --needed refind git
 
-# Boot manager, sample configuration and icons. The sample configuration is only copied if there is
-# no configuration yet, so that an existing boot stanza is kept
-mkdir -p "$refind_dir"
-cp /usr/share/refind/refind_x64.efi "$refind_dir/$refind_efi"
-if [ ! -e "$refind_dir/refind.conf" ]; then
-    cp /usr/share/refind/refind.conf-sample "$refind_dir/refind.conf"
-fi
-cp -r /usr/share/refind/icons "$refind_dir/"
+# Boot manager and icons
+mkdir -p "/esp/$refind_dir"
+cp /usr/share/refind/refind_x64.efi "/esp/$refind_dir/$refind_efi"
+cp -r /usr/share/refind/icons "/esp/$refind_dir/"
 
 # Script that copies the boot manager and its icons to the ESP after each update of the package
 {
@@ -60,12 +66,12 @@ cp -r /usr/share/refind/icons "$refind_dir/"
 set -e
 
 EOF
-    printf 'refind_dir=%s\nrefind_efi=%s\n' "$refind_dir" "$refind_efi"
+    printf 'refind_dir=%s\nrefind_efi=%s\n' "/esp/$refind_dir" "$refind_efi"
     cat <<'EOF'
 
 cp /usr/share/refind/refind_x64.efi "$refind_dir/$refind_efi"
 cp -r /usr/share/refind/icons "$refind_dir/"
-echo "$refind_dir/refind.conf was not updated; compare it with /usr/share/refind/refind.conf-sample for new options."
+echo "Compare $refind_dir/refind.conf with /usr/share/refind/refind.conf-sample for potential new options."
 EOF
 } > /usr/local/bin/refind-update-esp
 chmod 755 /usr/local/bin/refind-update-esp
@@ -89,14 +95,19 @@ tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
 git clone --depth 1 https://github.com/bobafetthotmail/refind-theme-regular.git "$tmp_dir/regular"
 git clone --depth 1 https://github.com/htower/refind-theme-regular-black.git "$tmp_dir/regular-black"
-mkdir -p "$refind_dir/theme/icons"
-cp "$tmp_dir/regular/icons/256-96/"* "$refind_dir/theme/icons/"
-cp "$tmp_dir/regular-black/icons/256-96/bg.png" "$refind_dir/theme/icons/bg_black.png"
-cp "$tmp_dir/regular-black/icons/256-96/selection-big.png" "$refind_dir/theme/icons/selection_black-big.png"
-cp "$tmp_dir/regular-black/icons/256-96/selection-small.png" "$refind_dir/theme/icons/selection_black-small.png"
+mkdir -p "/esp/$refind_dir/theme/icons"
+cp "$tmp_dir/regular/icons/256-96/"* "/esp/$refind_dir/theme/icons/"
+cp "$tmp_dir/regular-black/icons/256-96/bg.png" "/esp/$refind_dir/theme/icons/bg_black.png"
+cp "$tmp_dir/regular-black/icons/256-96/selection-big.png" "/esp/$refind_dir/theme/icons/selection_black-big.png"
+cp "$tmp_dir/regular-black/icons/256-96/selection-small.png" "/esp/$refind_dir/theme/icons/selection_black-small.png"
 
-# Custom configuration
-cat > "$refind_dir/myconf.conf" <<'EOF'
+# Configuration, theme and boot stanza. An existing refind.conf is kept as refind.conf.bak
+conf="/esp/$refind_dir/refind.conf"
+if [ -e "$conf" ]; then
+    mv "$conf" "$conf.bak"
+    echo "The previous $conf was moved to $conf.bak."
+fi
+cat > "$conf" <<EOF
 # Configuration
 timeout 20
 use_nvram false
@@ -112,21 +123,14 @@ small_icon_size 48
 banner theme/icons/bg_black.png
 selection_big theme/icons/selection_black-big.png
 selection_small theme/icons/selection_black-small.png
+
+menuentry "Arch Linux" {
+    volume    "$esp_partuuid"
+    icon      /$refind_dir/theme/icons/os_arch.png
+    loader    /EFI/archlinux/vmlinuz-linux
+    initrd    /EFI/archlinux/initramfs-linux.img
+    options   "cryptdevice=UUID=$(blkid -s UUID -o value "/dev/$devpart_root"):cryptroot root=/dev/mapper/cryptroot"
+}
 EOF
 
-# Comment out the configuration values in refind.conf (outside of boot stanzas) and include
-# myconf.conf
-conf="$refind_dir/refind.conf"
-awk '
-    depth == 0 && /^[a-z_]+/ && !/^(menuentry|include)/ { $0 = "#" $0 }
-    { print }
-    /^[ \t]*#/ { next }
-    /{/ { depth++ }
-    /}/ { depth-- }
-' "$conf" > "$conf.tmp"
-mv "$conf.tmp" "$conf"
-if ! grep -qx 'include myconf.conf' "$conf"; then
-    printf '\ninclude myconf.conf\n' >> "$conf"
-fi
-
-echo "rEFInd is installed in $refind_dir. Add the boot stanza and, if needed, the efibootmgr entry (see the installation guide)."
+echo "rEFInd is installed in /esp/$refind_dir. If needed, add the efibootmgr entry (see the installation guide)."

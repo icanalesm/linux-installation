@@ -12,8 +12,8 @@
 # After running this script, the following tasks must still be done:
 #
 # - Check that /etc/fstab contains the ESP and the bind mount for /boot
-# - Install rEFInd (run rEFInd/rEFInd-setup.sh), create the boot stanza and, if needed, add the
-#   efibootmgr entry
+# - Install rEFInd (run rEFInd/rEFInd-setup.sh, which also creates the boot stanza) and, if
+#   needed, add the efibootmgr entry
 # - Device-specific steps for the installation (e.g., the Wi-Fi driver on the MacBook)
 
 set -eu
@@ -140,4 +140,4 @@ if ! passwd; then
     echo "The root password was not set; set it with passwd before rebooting." >&2
 fi
 
-echo "Done. Now install rEFInd and create the boot stanza (see the guide)."
+echo "Done. Now install rEFInd (see the guide)."

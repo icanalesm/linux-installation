@@ -334,13 +334,14 @@ where `<UUID_home>` is the UUID of `/dev/<devpart_home>`.
 
 ### Boot Loader - rEFInd
 
-rEFInd is installed in the ESP, in the directory `<rEFInd_dir>` and with the file name
-`<rEFInd_efi>`. Both depend on how the computer's UEFI firmware finds the boot loader:
+rEFInd is installed in the ESP, in the directory `/esp/<rEFInd_dir>` and with the file name
+`<rEFInd_efi>`, where `<rEFInd_dir>` is relative to the root of the ESP. Both depend on how the
+computer's UEFI firmware finds the boot loader:
 
 | UEFI firmware | `<rEFInd_dir>` | `<rEFInd_efi>` |
 |---|---|---|
-| Boots the entries in its boot menu (most PCs) | `/esp/EFI/refind` | `refind_x64.efi` |
-| Only boots the fallback path (e.g., Macs) | `/esp/EFI/BOOT` | `bootx64.efi` |
+| Boots the entries in its boot menu (most PCs) | `EFI/refind` | `refind_x64.efi` |
+| Only boots the fallback path (e.g., Macs) | `EFI/BOOT` | `bootx64.efi` |
 
 In the second case, if `/esp/EFI/BOOT` already exists (e.g., with Windows' fallback loader), move
 it or delete it first.
@@ -351,13 +352,12 @@ Install rEFInd
 pacman -S refind
 ```
 
-and copy the boot manager, its sample configuration and its icons into the ESP
+and copy the boot manager and its icons into the ESP
 
 ```
-mkdir -p <rEFInd_dir>
-cp /usr/share/refind/refind_x64.efi <rEFInd_dir>/<rEFInd_efi>
-cp /usr/share/refind/refind.conf-sample <rEFInd_dir>/refind.conf
-cp -r /usr/share/refind/icons <rEFInd_dir>/
+mkdir -p /esp/<rEFInd_dir>
+cp /usr/share/refind/refind_x64.efi /esp/<rEFInd_dir>/<rEFInd_efi>
+cp -r /usr/share/refind/icons /esp/<rEFInd_dir>/
 ```
 
 The file system drivers in `/usr/share/refind/drivers_x64` are not copied, because the kernel and
@@ -373,12 +373,12 @@ and its icons after each update, create the script `/usr/local/bin/refind-update
 # Copy the rEFInd boot manager and its icons from the refind package to the ESP
 set -e
 
-refind_dir=<rEFInd_dir>
+refind_dir=/esp/<rEFInd_dir>
 refind_efi=<rEFInd_efi>
 
 cp /usr/share/refind/refind_x64.efi "$refind_dir/$refind_efi"
 cp -r /usr/share/refind/icons "$refind_dir/"
-echo "$refind_dir/refind.conf was not updated; compare it with /usr/share/refind/refind.conf-sample for new options."
+echo "Compare $refind_dir/refind.conf with /usr/share/refind/refind.conf-sample for potential new options."
 ```
 
 make it executable
@@ -413,13 +413,20 @@ kernel parameters required to boot from an encrypted root partition (see
   so that the system prompts for its passphrase at boot;
 - `root`: specifies the device of the decrypted root file system.
 
-Create the boot stanza at the end of `<rEFInd_dir>/refind.conf`
+Create `/esp/<rEFInd_dir>/refind.conf` with the configuration and the boot stanza
 
-{: data-file="<rEFInd_dir>/refind.conf"}
+{: data-file="/esp/<rEFInd_dir>/refind.conf"}
 ```
-...
+timeout 20
+use_nvram false
+hideui label,singleuser,hints
+use_graphics_for linux,osx,windows
+showtools shell,gdisk,memtest,mok_tool,apple_recovery,windows_recovery,about,hidden_tags,firmware,reboot,exit
+scanfor manual,external
+
 menuentry "Arch Linux" {
     volume    "<PARTUUID_ESP>"
+    icon      /<rEFInd_dir>/icons/os_arch.png
     loader    /EFI/archlinux/vmlinuz-linux
     initrd    /EFI/archlinux/initramfs-linux.img
     options   "cryptdevice=UUID=<UUID_root>:cryptroot root=/dev/mapper/cryptroot"
@@ -427,7 +434,8 @@ menuentry "Arch Linux" {
 ```
 
 where `<PARTUUID_ESP>` is the PARTUUID of `/dev/<devpart_ESP>` and `<UUID_root>` is the UUID of
-`/dev/<devpart_root>`. The PARTUUID and UUID can be obtained with `blkid`.
+`/dev/<devpart_root>`. The PARTUUID and UUID can be obtained with `blkid`. The paths in the stanza
+(`icon`, `loader` and `initrd`) are relative to the root of the ESP.
 
 If the UEFI firmware boots the entries in its boot menu (first row of the table above), add rEFInd
 to the boot menu and make it the first boot option
