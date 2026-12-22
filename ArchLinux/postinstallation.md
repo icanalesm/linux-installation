@@ -18,11 +18,12 @@ This guide sets up the following components:
 
 - Privilege elevation: [sudo](https://www.sudo.ws)
 - Firewall: [firewalld](https://firewalld.org)
-- Time synchronization: [chrony](https://chrony-project.org)
+- Time synchronisation: [chrony](https://chrony-project.org)
 - Power management: [TLP](https://linrunner.de/tlp)
 - Sound server: [PipeWire](https://pipewire.org)
-- Bluetooth: [BlueZ](https://www.bluez.org)
+- Bluetooth: [BlueZ](https://bluez.github.io)
 - Printing: [CUPS](https://openprinting.github.io/cups/)
+- Backlight: [brightnessctl](https://github.com/Hummer12007/brightnessctl)
 
 ## Unlock the Home Partition with a Key File
 
@@ -202,7 +203,7 @@ menuentry "Arch Linux" {
 ...
 ```
 
-## NTP - chrony
+## Time Synchronisation - chrony
 
 ```
 sudo pacman -S chrony
@@ -260,7 +261,7 @@ START_CHARGE_THRESH_BAT0=75
 STOP_CHARGE_THRESH_BAT0=85
 ```
 
-## Sound - PipeWire
+## Sound Server - PipeWire
 
 ```
 sudo pacman -S pipewire wireplumber pipewire-alsa pipewire-pulse pipewire-jack
@@ -273,17 +274,17 @@ sudo pacman -S bluez bluez-utils
 sudo systemctl enable --now bluetooth.service
 ```
 
-## Backlight Control - brightnessctl
-
-```
-sudo pacman -S brightnessctl
-```
-
 ## Printing - CUPS
 
 ```
 sudo pacman -S cups cups-pdf
 sudo systemctl enable --now cups.socket
+```
+
+## Backlight - brightnessctl
+
+```
+sudo pacman -S brightnessctl
 ```
 
 ## Graphical Environment

@@ -99,7 +99,7 @@ systemctl enable --now firewalld.service
 
 pacman -S --needed base-devel man-db man-pages openssh tmux rsync git wget unzip p7zip bc htop tree
 
-# NTP
+# Time synchronisation
 
 pacman -S --needed chrony
 sed -i 's/^pool .*/pool 2.pool.ntp.org iburst maxsources 4/' /etc/chrony.conf
@@ -129,7 +129,7 @@ STOP_CHARGE_THRESH_BAT0=85
 EOF
 fi
 
-# Sound
+# Sound server
 
 pacman -S --needed pipewire wireplumber pipewire-alsa pipewire-pulse pipewire-jack
 
@@ -138,14 +138,14 @@ pacman -S --needed pipewire wireplumber pipewire-alsa pipewire-pulse pipewire-ja
 pacman -S --needed bluez bluez-utils
 systemctl enable --now bluetooth.service
 
-# Backlight control
-
-pacman -S --needed brightnessctl
-
 # Printing
 
 pacman -S --needed cups cups-pdf
 systemctl enable --now cups.socket
+
+# Backlight
+
+pacman -S --needed brightnessctl
 
 # Post-execution message
 
