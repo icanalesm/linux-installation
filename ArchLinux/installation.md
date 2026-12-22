@@ -282,55 +282,26 @@ Regenerate the initramfs
 mkinitcpio -P
 ```
 
+### Unlock the Home Partition at Boot
+
+Update `/etc/crypttab` for unlocking the home partition at boot (see
+[dm-crypt/System configuration](https://wiki.archlinux.org/title/Dm-crypt/System_configuration#crypttab))
+
+{: data-file="/etc/crypttab"}
+```
+crypthome    UUID=<UUID_home>
+```
+
+where `<UUID_home>` is the UUID of `/dev/<devpart_home>`. The UUID can be obtained with `blkid`. At
+boot, the system asks for the passphrase of the home partition after the one of the root partition.
+The [post-installation guide](postinstallation.md#unlock-the-home-partition-with-a-key-file) shows
+how to automatically unlock the home partition with a key file.
+
 ### Set Root Password
 
 ```
 passwd
 ```
-
-### Unlock the Home Partition at Boot
-
-Create a key file for unlocking the home partition, or use an existing one, and set the correct
-permissions. The key file is stored in `/etc/cryptsetup-keys.d/` and named `crypthome.key` after
-the mapped device of the home partition, so that systemd finds it automatically at boot (see
-[crypttab(5)](https://www.freedesktop.org/software/systemd/man/latest/crypttab.html)). First,
-create the directory
-
-```
-mkdir -m 700 /etc/cryptsetup-keys.d
-```
-
-- If creating a file, execute
-
-  ```
-  (umask 077; dd bs=512 count=4 if=/dev/random of=/etc/cryptsetup-keys.d/crypthome.key iflag=fullblock)
-  chmod 600 /etc/cryptsetup-keys.d/crypthome.key
-  ```
-
-- If copying a file, execute
-
-  ```
-  (umask 077; cp <path_to_file> /etc/cryptsetup-keys.d/crypthome.key)
-  chmod 600 /etc/cryptsetup-keys.d/crypthome.key
-  ```
-
-`umask 077` makes the file readable only by `root` from the moment it is created.
-
-Add a keyslot for the key file to the LUKS header
-
-```
-cryptsetup luksAddKey /dev/<devpart_home> /etc/cryptsetup-keys.d/crypthome.key
-```
-
-Update `/etc/crypttab` for automatically unlocking the home partition at boot (with `none` as the
-key file, systemd loads `/etc/cryptsetup-keys.d/crypthome.key`)
-
-{: data-file="/etc/crypttab"}
-```
-crypthome    UUID=<UUID_home>    none
-```
-
-where `<UUID_home>` is the UUID of `/dev/<devpart_home>`.
 
 ### Boot Loader - rEFInd
 

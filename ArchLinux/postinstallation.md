@@ -24,6 +24,44 @@ This guide sets up the following components:
 - Bluetooth: [BlueZ](https://www.bluez.org)
 - Printing: [CUPS](https://openprinting.github.io/cups/)
 
+## Unlock the Home Partition with a Key File
+
+As the `root` user, create a key file for unlocking the home partition, or use an existing one, and
+set the correct permissions. The key file is stored in `/etc/cryptsetup-keys.d/` and named
+`crypthome.key` after the mapped device of the home partition, so that systemd finds it
+automatically at boot instead of asking for the passphrase (see
+[crypttab(5)](https://www.freedesktop.org/software/systemd/man/latest/crypttab.html)). First,
+create the directory
+
+```
+mkdir -m 700 /etc/cryptsetup-keys.d
+```
+
+- If creating a file, execute
+
+  ```
+  (umask 077; dd bs=512 count=4 if=/dev/random of=/etc/cryptsetup-keys.d/crypthome.key iflag=fullblock)
+  chmod 600 /etc/cryptsetup-keys.d/crypthome.key
+  ```
+
+- If copying a file, execute
+
+  ```
+  (umask 077; cp <path_to_file> /etc/cryptsetup-keys.d/crypthome.key)
+  chmod 600 /etc/cryptsetup-keys.d/crypthome.key
+  ```
+
+`umask 077` makes the file readable only by `root` from the moment it is created.
+
+Add a keyslot for the key file to the LUKS header
+
+```
+cryptsetup luksAddKey /dev/<devpart_home> /etc/cryptsetup-keys.d/crypthome.key
+```
+
+where `<devpart_home>` is the home partition (see the
+[installation guide](installation.md#partition-the-disks)).
+
 ## Privilege Elevation
 
 ### sudo

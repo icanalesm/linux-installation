@@ -28,8 +28,6 @@ vconsole_font=Lat2-Terminus16
 hostname=
 # Partition of the encrypted home, without /dev (e.g., nvme0n1p3)
 devpart_home=
-# Existing key file to unlock the home partition; leave empty to create a new one
-home_keyfile=
 
 # Check run parameters; nothing is changed unless all of them pass
 
@@ -65,9 +63,6 @@ if [ -z "$(find /usr/share/kbd/consolefonts -name "$vconsole_font.*")" ]; then
 fi
 if ! cryptsetup isLuks "/dev/$devpart_home"; then
     fail "/dev/$devpart_home is not a LUKS partition."
-fi
-if [ -n "$home_keyfile" ] && [ ! -f "$home_keyfile" ]; then
-    fail "Key file $home_keyfile not found."
 fi
 if [ "$failed" = yes ]; then
     exit 1
@@ -108,29 +103,8 @@ mkinitcpio -P
 
 # Unlock the home partition at boot
 
-key=/etc/cryptsetup-keys.d/crypthome.key
-[ -d /etc/cryptsetup-keys.d ] || mkdir -m 700 /etc/cryptsetup-keys.d
-if [ ! -e "$key" ]; then
-    if [ -n "$home_keyfile" ]; then
-        (umask 077; cp "$home_keyfile" "$key")
-    else
-        (umask 077; dd bs=512 count=4 if=/dev/random of="$key" iflag=fullblock)
-    fi
-fi
-chmod 600 "$key"
-if ! cryptsetup open --test-passphrase --key-file "$key" "/dev/$devpart_home" 2>/dev/null; then
-    echo "Adding the key file to /dev/$devpart_home; enter an existing passphrase of the partition"
-    # Ask again while the passphrase is wrong (exit code 2); stop on any other error
-    while :; do
-        status=0
-        cryptsetup luksAddKey "/dev/$devpart_home" "$key" || status=$?
-        [ "$status" -eq 2 ] || break
-        echo "Wrong passphrase; try again." >&2
-    done
-    [ "$status" -eq 0 ] || exit "$status"
-fi
 if ! grep -q '^crypthome[[:space:]]' /etc/crypttab; then
-    printf 'crypthome    UUID=%s    none\n' "$(blkid -s UUID -o value "/dev/$devpart_home")" >> /etc/crypttab
+    printf 'crypthome    UUID=%s\n' "$(blkid -s UUID -o value "/dev/$devpart_home")" >> /etc/crypttab
 fi
 
 # Root password (last, so that a mistyped password does not stop the previous steps)
