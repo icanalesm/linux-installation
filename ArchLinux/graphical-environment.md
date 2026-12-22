@@ -17,7 +17,7 @@ This guide sets up the following components:
 - Terminal emulator: [st](https://st.suckless.org)
 - Notification daemon: [dunst](https://dunst-project.org)
 
-## X Window System
+## Display Server - Xorg
 
 ```
 sudo pacman -S xorg-server xorg-xinit xorg-xrandr
@@ -45,9 +45,7 @@ EndSection
 sudo pacman -S ttf-ibm-plex otf-font-awesome
 ```
 
-## Window Manager
-
-### dwm
+## Window Manager - dwm
 
 If not already installed, install the required dependencies
 
@@ -66,9 +64,7 @@ sudo make install
 
 To execute `dwm` with `startx`, create `~/.xinitrc` and add `exec dwm` at the end of the file.
 
-## Terminal Emulator
-
-### st
+## Terminal Emulator - st
 
 Install [my fork](https://github.com/icanalesm/st) of [st](https://st.suckless.org/)
 
@@ -79,57 +75,43 @@ make
 sudo make install
 ```
 
-## Desktop Notifications
-
-### dunst
+## Desktop Notifications - dunst
 
 ```
 sudo pacman -S libnotify dunst
 ```
 
-## Volume Control
-
-### pavucontrol
+## Volume Control - pavucontrol
 
 ```
 sudo pacman -S pavucontrol
 ```
 
-## Web Browser
-
-### Firefox
+## Web Browser - Firefox
 
 ```
 sudo pacman -S firefox
 ```
 
-## PDF Viewer
-
-### zathura
+## PDF Viewer - zathura
 
 ```
 sudo pacman -S zathura zathura-pdf-mupdf zathura-ps zathura-djvu
 ```
 
-## Image Viewer
-
-### feh
+## Image Viewer - feh
 
 ```
 sudo pacman -S feh imagemagick
 ```
 
-## Monitor Colour Calibration
-
-### xcalib
+## Monitor Colour Calibration - xcalib
 
 ```
 sudo pacman -S xcalib
 ```
 
-## Screen Colour Temperature
-
-### redshift
+## Screen Colour Temperature - redshift
 
 ```
 sudo pacman -S redshift

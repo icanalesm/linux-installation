@@ -62,9 +62,7 @@ cryptsetup luksAddKey /dev/<devpart_home> /etc/cryptsetup-keys.d/crypthome.key
 where `<devpart_home>` is the home partition (see the
 [installation guide](installation.md#partition-the-disks)).
 
-## Privilege Elevation
-
-### sudo
+## Privilege Elevation - sudo
 
 As the `root` user
 
@@ -128,9 +126,7 @@ To check them, run `sudo cryptsetup luksDump /dev/<devpart_root>` and
 sudo systemctl enable --now fstrim.timer
 ```
 
-## Firewall
-
-### firewalld
+## Firewall - firewalld
 
 ```
 sudo pacman -S firewalld
@@ -155,9 +151,7 @@ With rEFInd, the kernel parameters are specified with the `options` keyword of t
 [boot stanza](https://www.rodsbooks.com/refind/configfile.html#stanzas). This is done in the
 section below.
 
-## Boot Loader
-
-### rEFInd
+## Boot Loader - rEFInd
 
 Add the [kernel parameters](#kernel-parameters) in `/esp/<rEFInd_dir>/refind.conf`, where
 `<rEFInd_dir>` is the directory in the ESP where rEFInd is installed (see the
@@ -175,7 +169,7 @@ menuentry "Arch Linux" {
 }
 ```
 
-#### Theme
+### Theme
 
 Get the files for the custom theme
 
@@ -208,9 +202,7 @@ menuentry "Arch Linux" {
 ...
 ```
 
-## NTP
-
-### chrony
+## NTP - chrony
 
 ```
 sudo pacman -S chrony
@@ -240,9 +232,7 @@ sudo cp /usr/share/doc/chrony/examples/chrony.nm-dispatcher.onoffline /etc/Netwo
 sudo chmod 700 /etc/NetworkManager/dispatcher.d/20-chrony-onoffline.sh
 ```
 
-## Power Management
-
-### TLP
+## Power Management - TLP
 
 If the system is a laptop, install and enable TLP
 
@@ -270,30 +260,26 @@ START_CHARGE_THRESH_BAT0=75
 STOP_CHARGE_THRESH_BAT0=85
 ```
 
-## Sound
-
-### PipeWire
+## Sound - PipeWire
 
 ```
 sudo pacman -S pipewire wireplumber pipewire-alsa pipewire-pulse pipewire-jack
 ```
 
-## Bluetooth
+## Bluetooth - BlueZ
 
 ```
 sudo pacman -S bluez bluez-utils
 sudo systemctl enable --now bluetooth.service
 ```
 
-## Backlight Control
-
-### brightnessctl
+## Backlight Control - brightnessctl
 
 ```
 sudo pacman -S brightnessctl
 ```
 
-## Printing
+## Printing - CUPS
 
 ```
 sudo pacman -S cups cups-pdf

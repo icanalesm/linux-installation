@@ -9,9 +9,7 @@ complement of my Arch Linux [post-installation](postinstallation.md) and
 [graphical environment](graphical-environment.md) guides, and is part of
 [my Linux installation guides](../index.md).
 
-## Wi-Fi
-
-### Broadcom 4331
+## Wi-Fi - Broadcom 4331
 
 Install the driver from the chroot during the installation (before rebooting), since the installed
 system has no Wi-Fi without it
