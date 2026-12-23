@@ -26,8 +26,40 @@ This guide sets up the following components:
 - Printing: [CUPS](https://openprinting.github.io/cups/)
 - Backlight: [brightnessctl](https://github.com/Hummer12007/brightnessctl)
 
-All sections up to and including "Create Unprivileged User" are done with the `root` user. The rest
-of the sections are done with an unprivileged user.
+The first two sections are done with the `root` user. The rest of the sections are done with an
+unprivileged user.
+
+## Privilege Elevation - sudo
+
+```
+pacman -S sudo
+```
+
+then open `/etc/sudoers` using `visudo`
+
+```
+EDITOR=vim visudo
+```
+
+and uncomment the line `%wheel ALL=(ALL:ALL) ALL` to allow members of the `wheel` group to execute
+commands as other users.
+
+## Create Unprivileged User
+
+Create an unprivileged user `<user>`
+
+```
+useradd -U -u <uid> -m -k /dev/null <user>
+passwd <user>
+```
+
+where `<uid>` is the user ID. Add `<user>` to the `wheel` group
+
+```
+usermod -aG wheel <user>
+```
+
+The rest of this guide is done with an unprivileged user.
 
 ## Kernel Parameters
 
@@ -64,17 +96,17 @@ options as default in the LUKS2 header with `--persistent` (see
 [dm-crypt/Specialties](https://wiki.archlinux.org/title/Dm-crypt/Specialties))
 
 ```
-cryptsetup --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
+sudo cryptsetup --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
     --persistent refresh cryptroot
-cryptsetup --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
+sudo cryptsetup --allow-discards --perf-no_read_workqueue --perf-no_write_workqueue \
     --persistent refresh crypthome
 ```
 
 To check them, execute
 
 ```
-cryptsetup luksDump /dev/<devpart_root>
-cryptsetup luksDump /dev/<devpart_home>
+sudo cryptsetup luksDump /dev/<devpart_root>
+sudo cryptsetup luksDump /dev/<devpart_home>
 ```
 
 and look for the `Flags` line, where `<devpart_root>` and `<devpart_home>` are the root and home
@@ -82,7 +114,7 @@ partitions (see the [installation guide](installation.md#partition-the-disks)). 
 [periodic TRIM](https://wiki.archlinux.org/title/Solid_state_drive#Periodic_TRIM)
 
 ```
-systemctl enable --now fstrim.timer
+sudo systemctl enable --now fstrim.timer
 ```
 
 ## Unlock the Home Partition with a Key File
@@ -95,65 +127,33 @@ asking for the passphrase (see
 create the directory
 
 ```
-mkdir -m 700 /etc/cryptsetup-keys.d
+sudo mkdir -m 700 /etc/cryptsetup-keys.d
 ```
 
 - If creating a file, execute
 
   ```
-  (umask 077; dd bs=512 count=4 if=/dev/random of=/etc/cryptsetup-keys.d/crypthome.key iflag=fullblock)
-  chmod 600 /etc/cryptsetup-keys.d/crypthome.key
+  sudo dd bs=512 count=4 if=/dev/random of=/etc/cryptsetup-keys.d/crypthome.key iflag=fullblock
+  sudo chmod 600 /etc/cryptsetup-keys.d/crypthome.key
   ```
 
 - If copying a file, execute
 
   ```
-  (umask 077; cp <path_to_file> /etc/cryptsetup-keys.d/crypthome.key)
-  chmod 600 /etc/cryptsetup-keys.d/crypthome.key
+  sudo cp <path_to_file> /etc/cryptsetup-keys.d/crypthome.key
+  sudo chmod 600 /etc/cryptsetup-keys.d/crypthome.key
   ```
 
-`umask 077` makes the file readable only by `root` from the moment it is created.
+  where `<path_to_file>` is the path to the existing key file.
 
 Add a keyslot for the key file to the LUKS header
 
 ```
-cryptsetup luksAddKey /dev/<devpart_home> /etc/cryptsetup-keys.d/crypthome.key
+sudo cryptsetup luksAddKey /dev/<devpart_home> /etc/cryptsetup-keys.d/crypthome.key
 ```
 
 where `<devpart_home>` is the home partition (see the
 [installation guide](installation.md#partition-the-disks)).
-
-## Privilege Elevation - sudo
-
-```
-pacman -S sudo
-```
-
-then open `/etc/sudoers` using `visudo`
-
-```
-EDITOR=vim visudo
-```
-
-and uncomment the line `%wheel ALL=(ALL:ALL) ALL` to allow members of the `wheel` group to execute
-commands as other users.
-
-## Create Unprivileged User
-
-Create an unprivileged user `<user>`
-
-```
-useradd -U -u <uid> -m -k /dev/null <user>
-passwd <user>
-```
-
-where `<uid>` is the user ID. Add `<user>` to the `wheel` group
-
-```
-usermod -aG wheel <user>
-```
-
-The rest of this guide is done with an unprivileged user.
 
 ## Firewall - firewalld
 

@@ -6,10 +6,10 @@
 # The rEFInd theme is set up by rEFInd/rEFInd-setup.sh. The following sections of the guide are not
 # covered by this script and must be done by hand:
 #
-# - Kernel Parameters (in the boot stanza)
-# - Solid State Drive
 # - Privilege Elevation
 # - Create Unprivileged User
+# - Kernel Parameters (in the boot stanza)
+# - Solid State Drive
 #
 # Device-specific steps are in the device-specific guides.
 
@@ -69,12 +69,13 @@ fi
 # Unlock the home partition with a key file (loaded automatically through /etc/crypttab)
 
 key=/etc/cryptsetup-keys.d/crypthome.key
-[ -d /etc/cryptsetup-keys.d ] || mkdir -m 700 /etc/cryptsetup-keys.d
+mkdir -p /etc/cryptsetup-keys.d
+chmod 700 /etc/cryptsetup-keys.d
 if [ ! -e "$key" ]; then
     if [ -n "$home_keyfile" ]; then
-        (umask 077; cp "$home_keyfile" "$key")
+        cp "$home_keyfile" "$key"
     else
-        (umask 077; dd bs=512 count=4 if=/dev/random of="$key" iflag=fullblock)
+        dd bs=512 count=4 if=/dev/random of="$key" iflag=fullblock
     fi
 fi
 chmod 600 "$key"
@@ -153,10 +154,10 @@ cat <<'EOF'
 Done. The following sections of the post-installation guide are not covered by this script and
 must still be done by hand:
 
-- Kernel Parameters (in the boot stanza)
-- Solid State Drive
 - Privilege Elevation
 - Create Unprivileged User
+- Kernel Parameters (in the boot stanza)
+- Solid State Drive
 EOF
 if [ "$chrony_pool" = no ]; then
     echo "Warning: the pool from the guide was not set in /etc/chrony.conf; check that file against the guide."
