@@ -6,10 +6,10 @@
 # The rEFInd theme is set up by rEFInd/rEFInd-setup.sh. The following sections of the guide are not
 # covered by this script and must be done by hand:
 #
+# - Kernel Parameters (in the boot stanza)
+# - Solid State Drive
 # - Privilege Elevation
 # - Create Unprivileged User
-# - Solid State Drive
-# - Kernel Parameters (in the boot stanza)
 #
 # Device-specific steps are in the device-specific guides.
 
@@ -116,7 +116,6 @@ chmod 700 /etc/NetworkManager/dispatcher.d/20-chrony-onoffline.sh
 
 if [ "$laptop" = yes ]; then
     pacman -S --needed ethtool smartmontools tlp tlp-rdw
-    systemctl enable tlp.service
     systemctl mask systemd-rfkill.service
     systemctl mask systemd-rfkill.socket
     cat > /etc/tlp.d/01-myconf.conf <<EOF
@@ -127,6 +126,7 @@ USB_EXCLUDE_PHONE=1
 START_CHARGE_THRESH_BAT0=75
 STOP_CHARGE_THRESH_BAT0=85
 EOF
+    systemctl enable --now tlp.service
 fi
 
 # Sound server
@@ -153,10 +153,10 @@ cat <<'EOF'
 Done. The following sections of the post-installation guide are not covered by this script and
 must still be done by hand:
 
+- Kernel Parameters (in the boot stanza)
+- Solid State Drive
 - Privilege Elevation
 - Create Unprivileged User
-- Solid State Drive
-- Kernel Parameters (in the boot stanza)
 EOF
 if [ "$chrony_pool" = no ]; then
     echo "Warning: the pool from the guide was not set in /etc/chrony.conf; check that file against the guide."

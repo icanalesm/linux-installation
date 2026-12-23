@@ -4,7 +4,7 @@ title: Arch Linux - Installation
 
 # Arch Linux - Installation
 
-Personal [Arch Linux](https://www.archlinux.org) installation guide; this is part of
+Personal [Arch Linux](https://www.archlinux.org) installation guide. This guide is part of
 [my Linux installation guides](../index.md).
 
 1. [Overview](#overview)
