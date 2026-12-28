@@ -4,8 +4,9 @@ title: Arch Linux - Graphical Environment
 
 # Arch Linux - Graphical Environment
 
-Personal [Arch Linux](https://www.archlinux.org) guide for setting up the graphical environment.
-This guide continues [my Arch Linux post-installation guide](postinstallation.md) and is part of
+Personal [Arch Linux](https://www.archlinux.org) guide for setting up a graphical environment with
+[my fork of dwm](https://github.com/icanalesm/dwm) as the window manager. This guide continues
+[my Arch Linux post-installation guide](postinstallation.md) and is part of
 [my Linux installation guides](../index.md).
 
 ## Overview
@@ -13,8 +14,8 @@ This guide continues [my Arch Linux post-installation guide](postinstallation.md
 This guide sets up the following components:
 
 - Display server: [Xorg](https://www.x.org)
-- Window manager: [dwm](https://dwm.suckless.org)
-- Terminal emulator: [st](https://st.suckless.org)
+- Window manager: [my fork of dwm](https://github.com/icanalesm/dwm), together with the programs
+  that its configuration uses (e.g., the terminal emulator and the application launcher)
 - Notification daemon: [dunst](https://dunst-project.org)
 
 ## Display Server - Xorg
@@ -47,33 +48,14 @@ sudo pacman -S ttf-ibm-plex otf-font-awesome
 
 ## Window Manager - dwm
 
-If not already installed, install the required dependencies
+Install the header files needed to build [dwm](https://dwm.suckless.org)
 
 ```
 sudo pacman -S libx11 libxft libxinerama
 ```
 
-Install [my fork](https://github.com/icanalesm/dwm) of [dwm](https://dwm.suckless.org/)
-
-```
-git clone https://github.com/icanalesm/dwm.git
-cd dwm
-make
-sudo make install
-```
-
-To execute `dwm` with `startx`, create `~/.xinitrc` and add `exec dwm` at the end of the file.
-
-## Terminal Emulator - st
-
-Install [my fork](https://github.com/icanalesm/st) of [st](https://st.suckless.org/)
-
-```
-git clone https://github.com/icanalesm/st.git
-cd st
-make
-sudo make install
-```
+Then, install [my fork of dwm](https://github.com/icanalesm/dwm) and the programs that its
+configuration uses following its [README](https://github.com/icanalesm/dwm#readme).
 
 ## Desktop Notifications - dunst
 

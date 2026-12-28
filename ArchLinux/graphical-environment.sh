@@ -5,10 +5,9 @@
 #
 # The following sections of the guide are not covered by this script and must be done by hand:
 #
-# - Window Manager - dwm (build and install, and ~/.xinitrc)
-# - Terminal Emulator - st (build and install)
+# - Window Manager - dwm (my fork and the programs its configuration uses, following its README)
 #
-# The script installs the dependencies needed to build them.
+# The script installs the header files needed to build them.
 
 set -eu
 
@@ -38,7 +37,7 @@ EOF
 
 pacman -S --needed ttf-ibm-plex otf-font-awesome
 
-# Window manager (dwm) and terminal emulator (st): build dependencies only
+# Window manager (dwm): build dependencies only
 
 pacman -S --needed libx11 libxft libxinerama
 
@@ -72,6 +71,5 @@ cat <<'EOF'
 Done. The following sections of the graphical environment guide are not covered by this script
 and must still be done by hand:
 
-- Window Manager - dwm (build and install, and ~/.xinitrc)
-- Terminal Emulator - st (build and install)
+- Window Manager - dwm (my fork and the programs its configuration uses, following its README)
 EOF
