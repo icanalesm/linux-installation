@@ -11,6 +11,7 @@ Personal guides (instructions and notes) for installing and configuring Linux-ba
 - [Installation](ArchLinux/installation.md)
 - [Post-Installation](ArchLinux/postinstallation.md)
 - [Graphical Environment](ArchLinux/graphical-environment.md)
+- [Applications](ArchLinux/applications.md)
 
 Device-specific guides:
 

@@ -37,33 +37,13 @@ EOF
 
 pacman -S --needed ttf-ibm-plex otf-font-awesome
 
-# Window manager (dwm): build dependencies only
-
-pacman -S --needed libx11 libxft libxinerama
-
 # Desktop notifications
 
 pacman -S --needed libnotify dunst
 
-# Volume control
+# Window manager (dwm): build dependencies only
 
-pacman -S --needed pavucontrol
-
-# Web browser
-
-pacman -S --needed firefox
-
-# PDF viewer
-
-pacman -S --needed zathura zathura-pdf-mupdf zathura-ps zathura-djvu
-
-# Image viewer
-
-pacman -S --needed feh imagemagick
-
-# Monitor colour calibration and screen colour temperature
-
-pacman -S --needed xcalib redshift
+pacman -S --needed libx11 libxft libxinerama
 
 # Post-execution message
 

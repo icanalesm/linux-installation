@@ -5,8 +5,7 @@ title: Arch Linux - MacBook Pro 9.2
 # Arch Linux - MacBook Pro 9.2
 
 Personal [Arch Linux](https://www.archlinux.org) guide for a MacBook Pro 9.2. This guide is a
-complement of my Arch Linux [post-installation](postinstallation.md) and
-[graphical environment](graphical-environment.md) guides, and is part of
+complement of my [Arch Linux guides](../index.md#arch-linux) and is part of
 [my Linux installation guides](../index.md).
 
 ## Wi-Fi - Broadcom 4331
