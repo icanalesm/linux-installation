@@ -44,16 +44,11 @@ sudo pacman -S xcalib
 sudo pacman -S redshift
 ```
 
-## Gaming - Steam
+## Gaming
 
-If the `en_US.UTF-8` locale was not generated during the installation, uncomment it in
-`/etc/locale.gen` and generate the locales
+### Enable the multilib Repository
 
-```
-sudo locale-gen
-```
-
-Enable the `multilib` repository by uncommenting the following lines in `/etc/pacman.conf`
+Uncomment the following lines in `/etc/pacman.conf`
 
 {: data-file="/etc/pacman.conf"}
 ```
@@ -69,15 +64,36 @@ and update the system
 sudo pacman -Syu
 ```
 
+### Install Graphics Drivers
+
 Install the corresponding OpenGL and Vulkan drivers and their 32-bit versions (see
-[Graphics processing unit](https://wiki.archlinux.org/title/Graphics_processing_unit#Installation)),
-e.g.:
+[Graphics processing unit](https://wiki.archlinux.org/title/Graphics_processing_unit#Installation)):
 
-- AMD: `mesa`, `vulkan-radeon`, `lib32-mesa`, `lib32-vulkan-radeon`
-- Intel: `mesa`, `vulkan-intel`, `lib32-mesa`, `lib32-vulkan-intel`
-- NVIDIA: `nvidia-utils`, `lib32-nvidia-utils`
+- AMD
+  ```
+  sudo pacman -S mesa vulkan-radeon lib32-mesa lib32-vulkan-radeon
+  ```
 
-then install Steam
+- Intel
+  ```
+  sudo pacman -S mesa vulkan-intel lib32-mesa lib32-vulkan-intel
+  ```
+
+- NVIDIA
+  ```
+  sudo pacman -S nvidia-utils lib32-nvidia-utils
+  ```
+
+### Steam
+
+If the `en_US.UTF-8` locale was not generated during the installation, uncomment it in
+`/etc/locale.gen` and generate the locales
+
+```
+sudo locale-gen
+```
+
+Install Steam
 
 ```
 sudo pacman -S steam
