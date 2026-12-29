@@ -23,8 +23,6 @@ This guide sets up the following components:
 - Power management: [TLP](https://linrunner.de/tlp)
 - Sound server: [PipeWire](https://pipewire.org)
 - Bluetooth: [BlueZ](https://bluez.github.io)
-- Printing: [CUPS](https://openprinting.github.io/cups/)
-- Backlight: [brightnessctl](https://github.com/Hummer12007/brightnessctl)
 
 The first two sections are done with the `root` user. The rest of the sections are done with an
 unprivileged user.
@@ -165,7 +163,7 @@ sudo systemctl enable --now firewalld.service
 ## General Packages
 
 ```
-sudo pacman -S base-devel man-db man-pages openssh tmux rsync git wget unzip p7zip bc htop tree
+sudo pacman -S base-devel man-db man-pages openssh git
 ```
 
 ## Boot Loader - rEFInd
@@ -277,19 +275,6 @@ sudo pacman -S pipewire wireplumber pipewire-alsa pipewire-pulse pipewire-jack
 ```
 sudo pacman -S bluez bluez-utils
 sudo systemctl enable --now bluetooth.service
-```
-
-## Printing - CUPS
-
-```
-sudo pacman -S cups cups-pdf
-sudo systemctl enable --now cups.socket
-```
-
-## Backlight - brightnessctl
-
-```
-sudo pacman -S brightnessctl
 ```
 
 ## Graphical Environment

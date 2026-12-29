@@ -8,6 +8,12 @@ Personal [Arch Linux](https://www.archlinux.org) guide for installing applicatio
 continues [my Arch Linux graphical environment guide](graphical-environment.md) and is part of
 [my Linux installation guides](../index.md).
 
+## Command-Line Utilities
+
+```
+sudo pacman -S tmux rsync wget unzip p7zip bc htop tree iperf3
+```
+
 ## Volume Control - pavucontrol
 
 ```
@@ -18,6 +24,13 @@ sudo pacman -S pavucontrol
 
 ```
 sudo pacman -S firefox
+```
+
+## Printing - CUPS
+
+```
+sudo pacman -S cups cups-pdf
+sudo systemctl enable --now cups.socket
 ```
 
 ## PDF Viewer - zathura

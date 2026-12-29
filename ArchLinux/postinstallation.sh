@@ -98,7 +98,7 @@ systemctl enable --now firewalld.service
 
 # General packages
 
-pacman -S --needed base-devel man-db man-pages openssh tmux rsync git wget unzip p7zip bc htop tree
+pacman -S --needed base-devel man-db man-pages openssh git
 
 # Time synchronisation
 
@@ -138,15 +138,6 @@ pacman -S --needed pipewire wireplumber pipewire-alsa pipewire-pulse pipewire-ja
 
 pacman -S --needed bluez bluez-utils
 systemctl enable --now bluetooth.service
-
-# Printing
-
-pacman -S --needed cups cups-pdf
-systemctl enable --now cups.socket
-
-# Backlight
-
-pacman -S --needed brightnessctl
 
 # Post-execution message
 
