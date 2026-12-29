@@ -84,6 +84,24 @@ Install the corresponding OpenGL and Vulkan drivers and their 32-bit versions (s
   sudo pacman -S nvidia-utils lib32-nvidia-utils
   ```
 
+### GameMode
+
+```
+sudo pacman -S gamemode lib32-gamemode
+```
+
+Add the user `<user>` to the `gamemode` group (group membership takes effect from the next login)
+
+```
+sudo usermod -aG gamemode <user>
+```
+
+### MangoHud
+
+```
+sudo pacman -S mangohud lib32-mangohud
+```
+
 ### Steam
 
 If the `en_US.UTF-8` locale was not generated during the installation, uncomment it in
@@ -123,3 +141,9 @@ sudo chown <user>:<user> <library_dir>
 
 where `<library_dir>` is the directory for the library and `<user>` is the user. Then, add the
 directory as a library folder in Steam under "Settings > Storage".
+
+To use [GameMode](#gamemode) and [MangoHud](#mangohud) in a game, set its launch options in Steam to
+
+```
+mangohud gamemoderun %command%
+```
