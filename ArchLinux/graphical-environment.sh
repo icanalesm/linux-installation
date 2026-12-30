@@ -6,6 +6,7 @@
 # The following sections of the guide are not covered by this script and must be done by hand:
 #
 # - Window Manager - dwm (my fork and the programs its configuration uses, following its README)
+# - Desktop Layer - dwmui (following its README)
 #
 # The script installs the header files needed to build them.
 
@@ -45,6 +46,10 @@ pacman -S --needed libnotify dunst
 
 pacman -S --needed libx11 libxft libxinerama
 
+# Desktop layer (dwmui): build dependencies of the status bar (dwmblocks-async) only
+
+pacman -S --needed xcb-util
+
 # Post-execution message
 
 cat <<'EOF'
@@ -52,4 +57,5 @@ Done. The following sections of the graphical environment guide are not covered 
 and must still be done by hand:
 
 - Window Manager - dwm (my fork and the programs its configuration uses, following its README)
+- Desktop Layer - dwmui (following its README)
 EOF
