@@ -3,12 +3,11 @@
 # Set up the graphical environment following the graphical environment guide
 # (graphical-environment.md). Run it as root after the post-installation script.
 #
-# The following sections of the guide are not covered by this script and must be done by hand:
+# The following section of the guide is not covered by this script and must be done by hand:
 #
-# - Window Manager - dwm (my fork and the programs its configuration uses, following its README)
-# - Desktop Layer - dwmui (following its README)
+# - Graphical Interface (dwmui and my fork of dwm, following their READMEs)
 #
-# The script installs the header files needed to build them.
+# The script installs the header files needed to build dwmblocks-async and dwm.
 
 set -eu
 
@@ -42,20 +41,19 @@ pacman -S --needed ttf-ibm-plex otf-font-awesome
 
 pacman -S --needed libnotify dunst
 
-# Window manager (dwm): build dependencies only
-
-pacman -S --needed libx11 libxft libxinerama
-
-# Desktop layer (dwmui): build dependencies of the status bar (dwmblocks-async) only
+# Graphical interface: build dependencies of dwmblocks-async only
 
 pacman -S --needed xcb-util
+
+# Graphical interface: build dependencies of dwm only
+
+pacman -S --needed libx11 libxft libxinerama
 
 # Post-execution message
 
 cat <<'EOF'
-Done. The following sections of the graphical environment guide are not covered by this script
+Done. The following section of the graphical environment guide is not covered by this script
 and must still be done by hand:
 
-- Window Manager - dwm (my fork and the programs its configuration uses, following its README)
-- Desktop Layer - dwmui (following its README)
+- Graphical Interface (dwmui and my fork of dwm, following their READMEs)
 EOF
